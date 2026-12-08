@@ -11,8 +11,10 @@ import { getSourceTimeAtClipTime } from "@/retime";
 import {
 	getExtendedRange,
 	resolveTransitionModifier,
+	type RevealRegion,
 	type TransitionModifier,
 } from "@/transitions";
+import type { Mask } from "@/masks/types";
 import {
 	DEFAULT_GRAPHIC_SOURCE_SIZE,
 	resolveGraphicElementParamsAtTime,
@@ -154,6 +156,26 @@ function resolveNodeTransition({
 	});
 }
 
+function buildRevealMask(region: RevealRegion): Mask {
+	return {
+		id: "transition-reveal",
+		type: region.shape,
+		params: {
+			feather: 0,
+			inverted: false,
+			strokeColor: "#000000",
+			strokeWidth: 0,
+			strokeAlign: "center",
+			centerX: region.centerX,
+			centerY: region.centerY,
+			width: region.width,
+			height: region.height,
+			rotation: 0,
+			scale: 1,
+		},
+	};
+}
+
 function resolveVisualState({
 	params,
 	context,
@@ -210,6 +232,7 @@ function resolveVisualState({
 		localTime,
 		transform,
 		opacity,
+		reveal: transition.reveal ? buildRevealMask(transition.reveal) : undefined,
 		effectPasses: resolveEffectPassGroups({
 			effects: params.effects,
 			animations: params.animations,

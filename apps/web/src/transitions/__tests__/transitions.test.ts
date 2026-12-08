@@ -93,3 +93,36 @@ describe("resolveTransitionModifier", () => {
 		expect(inc?.opacity).toBe(0);
 	});
 });
+
+describe("reveal transitions", () => {
+	const canvas = { width: 1920, height: 1080 };
+	const run = (type: TransitionType, time: number) =>
+		resolveTransitionModifier({
+			time,
+			clipStart: 10,
+			clipEnd: 20,
+			transitionIn: { type, duration: 2 },
+			canvas,
+		});
+
+	test("wipe grows from the named edge and covers the clip at the end", () => {
+		const early = run("wipe-left", 9.2)?.reveal;
+		expect(early?.shape).toBe("rectangle");
+		// From the right: centre is right of middle, region narrower than the clip.
+		expect(early!.centerX).toBeGreaterThan(0);
+		expect(early!.width).toBeLessThan(1);
+		const fromLeft = run("wipe-right", 9.2)?.reveal;
+		expect(fromLeft!.centerX).toBeLessThan(0);
+		// Past the window the incoming clip is no longer modified.
+		expect(run("wipe-left", 11.5)?.reveal).toBeUndefined();
+	});
+
+	test("iris is a circle growing from the centre", () => {
+		const r = run("iris", 9.5)?.reveal;
+		expect(r?.shape).toBe("ellipse");
+		expect(r!.centerX).toBe(0);
+		expect(r!.width).toBeGreaterThan(0);
+		const later = run("iris", 10.5)?.reveal;
+		expect(later!.width).toBeGreaterThan(r!.width);
+	});
+});

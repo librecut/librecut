@@ -28,7 +28,12 @@ export type TransitionType =
 	| "push-left"
 	| "push-right"
 	| "zoom-in"
-	| "zoom-out";
+	| "zoom-out"
+	| "wipe-left"
+	| "wipe-right"
+	| "wipe-up"
+	| "wipe-down"
+	| "iris";
 
 export const TRANSITION_OPTIONS: Array<{
 	value: TransitionType;
@@ -45,6 +50,11 @@ export const TRANSITION_OPTIONS: Array<{
 	{ value: "push-right", label: "Push right" },
 	{ value: "zoom-in", label: "Zoom in" },
 	{ value: "zoom-out", label: "Zoom out" },
+	{ value: "wipe-left", label: "Wipe from right" },
+	{ value: "wipe-right", label: "Wipe from left" },
+	{ value: "wipe-up", label: "Wipe from bottom" },
+	{ value: "wipe-down", label: "Wipe from top" },
+	{ value: "iris", label: "Iris" },
 ];
 
 export const DEFAULT_TRANSITION_DURATION_SECONDS = 0.5;
@@ -63,6 +73,20 @@ export interface TransitionModifier {
 	dy: number;
 	/** Multiplier on the clip's own scale. */
 	scale: number;
+	/**
+	 * Shows only this region of the clip (a reveal mask). Coordinates are
+	 * fractions of the clip's own box: centre offsets from its middle, sizes
+	 * relative to its width/height.
+	 */
+	reveal?: RevealRegion;
+}
+
+export interface RevealRegion {
+	shape: "rectangle" | "ellipse";
+	centerX: number;
+	centerY: number;
+	width: number;
+	height: number;
 }
 
 export const IDENTITY_MODIFIER: TransitionModifier = {
@@ -110,6 +134,24 @@ function push({ sign }: { sign: 1 | -1 }): TransitionDefinition {
 	};
 }
 
+/** Incoming clip revealed by an edge that sweeps across it. */
+function wipe({ axis, sign }: { axis: "x" | "y"; sign: 1 | -1 }): TransitionDefinition {
+	return {
+		incoming: ({ e }) => {
+			// Region covers [edge, far side]; sign says which side it grows from.
+			const size = e;
+			const offset = sign * (0.5 - size / 2);
+			return {
+				reveal:
+					axis === "x"
+						? { shape: "rectangle", centerX: offset, centerY: 0, width: size, height: 1 }
+						: { shape: "rectangle", centerX: 0, centerY: offset, width: 1, height: size },
+			};
+		},
+		outgoing: () => ({}),
+	};
+}
+
 const definitions: Record<TransitionType, TransitionDefinition> = {
 	none,
 	dissolve: {
@@ -129,6 +171,27 @@ const definitions: Record<TransitionType, TransitionDefinition> = {
 	"zoom-in": {
 		incoming: ({ p }) => ({ opacity: p }),
 		outgoing: ({ e }) => ({ scale: 1 + 0.5 * e }),
+	},
+	"wipe-left": wipe({ axis: "x", sign: 1 }),
+	"wipe-right": wipe({ axis: "x", sign: -1 }),
+	"wipe-up": wipe({ axis: "y", sign: 1 }),
+	"wipe-down": wipe({ axis: "y", sign: -1 }),
+	iris: {
+		incoming: ({ e, width, height }) => {
+			// Sizes are fractions of the clip box, so scale by each axis to get a
+			// true circle; the full diameter (2x half-diagonal) clears the corners.
+			const diameter = Math.hypot(width, height) * e;
+			return {
+				reveal: {
+					shape: "ellipse",
+					centerX: 0,
+					centerY: 0,
+					width: diameter / width,
+					height: diameter / height,
+				},
+			};
+		},
+		outgoing: () => ({}),
 	},
 	"zoom-out": {
 		incoming: ({ p, e }) => ({ opacity: p, scale: 1.5 - 0.5 * e }),
@@ -268,6 +331,7 @@ function combine(
 		dx: a.dx + b.dx,
 		dy: a.dy + b.dy,
 		scale: a.scale * b.scale,
+		reveal: a.reveal ?? b.reveal,
 	};
 }
 

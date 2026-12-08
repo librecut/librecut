@@ -30,6 +30,8 @@ export interface ResolvedVisualNodeState {
 	transform: Transform;
 	opacity: number;
 	effectPasses: EffectPass[][];
+	/** Transition reveal (wipe/iris); takes the place of the clip's own mask. */
+	reveal?: Mask;
 }
 
 export interface ResolvedVisualSourceNodeState extends ResolvedVisualNodeState {
