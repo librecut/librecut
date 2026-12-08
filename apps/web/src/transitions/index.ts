@@ -34,7 +34,9 @@ export type TransitionType =
 	| "wipe-up"
 	| "wipe-down"
 	| "iris"
-	| "blur-dissolve";
+	| "blur-dissolve"
+	| "spin"
+	| "cross-zoom";
 
 export const TRANSITION_OPTIONS: Array<{
 	value: TransitionType;
@@ -57,6 +59,8 @@ export const TRANSITION_OPTIONS: Array<{
 	{ value: "wipe-down", label: "Wipe from top" },
 	{ value: "iris", label: "Iris" },
 	{ value: "blur-dissolve", label: "Blur dissolve" },
+	{ value: "spin", label: "Spin" },
+	{ value: "cross-zoom", label: "Cross zoom" },
 ];
 
 export const DEFAULT_TRANSITION_DURATION_SECONDS = 0.5;
@@ -75,6 +79,8 @@ export interface TransitionModifier {
 	dy: number;
 	/** Multiplier on the clip's own scale. */
 	scale: number;
+	/** Degrees added to the clip's own rotation. */
+	rotate: number;
 	/**
 	 * Shows only this region of the clip (a reveal mask). Coordinates are
 	 * fractions of the clip's own box: centre offsets from its middle, sizes
@@ -105,6 +111,7 @@ export const IDENTITY_MODIFIER: TransitionModifier = {
 	dx: 0,
 	dy: 0,
 	scale: 1,
+	rotate: 0,
 };
 
 interface CanvasSize {
@@ -218,6 +225,18 @@ const definitions: Record<TransitionType, TransitionDefinition> = {
 	"blur-dissolve": {
 		incoming: ({ p, e }) => ({ opacity: p, blur: BLUR_DISSOLVE_PEAK * (1 - e) }),
 		outgoing: ({ e }) => ({ blur: BLUR_DISSOLVE_PEAK * e }),
+	},
+	spin: {
+		incoming: ({ p, e }) => ({ opacity: p, rotate: -90 * (1 - e), scale: 0.5 + 0.5 * e }),
+		outgoing: ({ e }) => ({ rotate: 90 * e, scale: 1 - 0.5 * e }),
+	},
+	"cross-zoom": {
+		incoming: ({ p, e }) => ({
+			opacity: p,
+			scale: 1.4 - 0.4 * e,
+			blur: BLUR_DISSOLVE_PEAK * (1 - e),
+		}),
+		outgoing: ({ e }) => ({ scale: 1 + 0.4 * e, blur: BLUR_DISSOLVE_PEAK * e }),
 	},
 	"zoom-out": {
 		incoming: ({ p, e }) => ({ opacity: p, scale: 1.5 - 0.5 * e }),
@@ -357,6 +376,7 @@ function combine(
 		dx: a.dx + b.dx,
 		dy: a.dy + b.dy,
 		scale: a.scale * b.scale,
+		rotate: a.rotate + b.rotate,
 		reveal: a.reveal ?? b.reveal,
 		blur: Math.max(a.blur ?? 0, b.blur ?? 0) || undefined,
 	};

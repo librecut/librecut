@@ -156,3 +156,29 @@ describe("blur dissolve", () => {
 		expect(at(10.999, "out")?.blur).toBeCloseTo(0.03, 3);
 	});
 });
+
+describe("spin and cross zoom", () => {
+	const canvas = { width: 1920, height: 1080 };
+	const run = (type: TransitionType, time: number) =>
+		resolveTransitionModifier({
+			time,
+			clipStart: 10,
+			clipEnd: 20,
+			transitionIn: { type, duration: 2 },
+			transitionOut: { type, duration: 2 },
+			canvas,
+		});
+
+	test("spin rotates the incoming clip in from -90 degrees", () => {
+		const start = run("spin", 9.001);
+		expect(start!.rotate).toBeCloseTo(-90, 0);
+		expect(run("spin", 10.999)!.rotate).toBeCloseTo(0, 0);
+	});
+
+	test("cross zoom scales and blurs the incoming clip toward normal", () => {
+		const start = run("cross-zoom", 9.001);
+		expect(start!.scale).toBeCloseTo(1.4, 1);
+		expect(start!.blur).toBeCloseTo(0.03, 2);
+		expect(run("cross-zoom", 10.999)!.scale).toBeCloseTo(1, 1);
+	});
+});

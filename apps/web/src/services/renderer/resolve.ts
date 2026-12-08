@@ -232,6 +232,7 @@ function resolveVisualState({
 		...animatedTransform,
 		scaleX: animatedTransform.scaleX * transition.scale,
 		scaleY: animatedTransform.scaleY * transition.scale,
+		rotate: animatedTransform.rotate + transition.rotate,
 		position: {
 			x: animatedTransform.position.x + transition.dx,
 			y: animatedTransform.position.y + transition.dy,
