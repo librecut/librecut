@@ -2,6 +2,7 @@ import { BaseNode } from "./base-node";
 import type { Effect, EffectPass } from "@/effects/types";
 import type { Mask } from "@/masks/types";
 import type { BlendMode, Transform } from "@/rendering";
+import type { NodeTransition } from "@/transitions";
 import type { RetimeConfig, VisualElement } from "@/timeline";
 
 export interface VisualNodeParams {
@@ -16,6 +17,12 @@ export interface VisualNodeParams {
 	blendMode?: BlendMode;
 	effects?: Effect[];
 	masks?: Mask[];
+	/** Transition at this clip's start (the previous clip's). */
+	transitionIn?: NodeTransition;
+	/** Transition at this clip's end (this clip's own). */
+	transitionOut?: NodeTransition;
+	/** Source media length, to hold the last frame when a tail is extended. */
+	sourceDuration?: number;
 }
 
 export interface ResolvedVisualNodeState {

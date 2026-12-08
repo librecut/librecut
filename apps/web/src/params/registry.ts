@@ -10,6 +10,11 @@ import type {
 	TimelineElement,
 } from "@/timeline";
 import { DEFAULTS } from "@/timeline/defaults";
+import {
+	DEFAULT_TRANSITION_DURATION_SECONDS,
+	MAX_TRANSITION_DURATION_SECONDS,
+	TRANSITION_OPTIONS,
+} from "@/transitions";
 import { VOLUME_DB_MAX, VOLUME_DB_MIN } from "@/timeline/audio-constants";
 import {
 	CORNER_RADIUS_MAX,
@@ -151,6 +156,28 @@ const visualElementParams: ElementParamDefinition[] = [
 		default: DEFAULTS.element.blendMode,
 		keyframable: false,
 		options: BLEND_MODE_OPTIONS,
+	},
+];
+
+/** Transition into the next clip on the same track (see `@/transitions`). */
+const transitionElementParams: ElementParamDefinition[] = [
+	{
+		key: "transition.type",
+		label: "Transition to next clip",
+		type: "select",
+		default: "none",
+		keyframable: false,
+		options: TRANSITION_OPTIONS,
+	},
+	{
+		key: "transition.duration",
+		label: "Duration (s)",
+		type: "number",
+		default: DEFAULT_TRANSITION_DURATION_SECONDS,
+		min: 0.1,
+		max: MAX_TRANSITION_DURATION_SECONDS,
+		step: 0.05,
+		keyframable: false,
 	},
 ];
 
@@ -333,9 +360,16 @@ export const elementParamRegistry = new DefinitionRegistry<
 
 elementParamRegistry.register({
 	key: "video",
-	definition: [...visualElementParams, ...audioElementParams],
+	definition: [
+		...visualElementParams,
+		...audioElementParams,
+		...transitionElementParams,
+	],
 });
-elementParamRegistry.register({ key: "image", definition: visualElementParams });
+elementParamRegistry.register({
+	key: "image",
+	definition: [...visualElementParams, ...transitionElementParams],
+});
 elementParamRegistry.register({
 	key: "text",
 	definition: [...textElementParams, ...visualElementParams],

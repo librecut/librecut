@@ -1,4 +1,4 @@
-import { mediaTimeToSeconds, roundMediaTime } from "@/wasm";
+import { mediaTimeToSeconds, roundMediaTime, TICKS_PER_SECOND } from "@/wasm";
 import { getElementLocalTime } from "@/animation";
 import { resolveEffectParamsAtTime } from "@/animation/effect-param-channel";
 import {
@@ -8,6 +8,11 @@ import {
 import { effectsRegistry, resolveEffectPasses } from "@/effects";
 import type { Effect, EffectPass } from "@/effects/types";
 import { getSourceTimeAtClipTime } from "@/retime";
+import {
+	getExtendedRange,
+	resolveTransitionModifier,
+	type TransitionModifier,
+} from "@/transitions";
 import {
 	DEFAULT_GRAPHIC_SOURCE_SIZE,
 	resolveGraphicElementParamsAtTime,
@@ -128,6 +133,27 @@ function resolveEffectPassGroups({
 		});
 }
 
+/**
+ * Whether the node is drawn at this time, and how transitions modify it. A clip
+ * with a transition is drawn slightly outside its own range (see `@/transitions`).
+ */
+function resolveNodeTransition({
+	params,
+	context,
+}: {
+	params: VisualNodeParams;
+	context: ResolveContext;
+}): TransitionModifier | null {
+	return resolveTransitionModifier({
+		time: context.time,
+		clipStart: params.timeOffset,
+		clipEnd: params.timeOffset + params.duration,
+		transitionIn: params.transitionIn,
+		transitionOut: params.transitionOut,
+		canvas: { width: context.renderer.width, height: context.renderer.height },
+	});
+}
+
 function resolveVisualState({
 	params,
 	context,
@@ -139,8 +165,8 @@ function resolveVisualState({
 	sourceWidth: number;
 	sourceHeight: number;
 }): ResolvedVisualNodeState | null {
-	const clipTime = context.time - params.timeOffset;
-	if (clipTime < 0 || clipTime >= params.duration) {
+	const transition = resolveNodeTransition({ params, context });
+	if (!transition) {
 		return null;
 	}
 
@@ -149,16 +175,26 @@ function resolveVisualState({
 		elementStartTime: params.timeOffset,
 		elementDuration: params.duration,
 	});
-	const transform = resolveTransformAtTime({
+	const animatedTransform = resolveTransformAtTime({
 		baseTransform: params.transform,
 		animations: params.animations,
 		localTime,
 	});
-	const opacity = resolveOpacityAtTime({
-		baseOpacity: params.opacity,
-		animations: params.animations,
-		localTime,
-	});
+	const transform = {
+		...animatedTransform,
+		scaleX: animatedTransform.scaleX * transition.scale,
+		scaleY: animatedTransform.scaleY * transition.scale,
+		position: {
+			x: animatedTransform.position.x + transition.dx,
+			y: animatedTransform.position.y + transition.dy,
+		},
+	};
+	const opacity =
+		resolveOpacityAtTime({
+			baseOpacity: params.opacity,
+			animations: params.animations,
+			localTime,
+		}) * transition.opacity;
 	const containScale = Math.min(
 		context.renderer.width / sourceWidth,
 		context.renderer.height / sourceHeight,
@@ -191,17 +227,33 @@ async function resolveVideoNode({
 	node: VideoNode;
 	context: ResolveContext;
 }): Promise<ResolvedVisualSourceNodeState | null> {
-	const clipTime = context.time - node.params.timeOffset;
-	if (clipTime < 0 || clipTime >= node.params.duration) {
+	const range = getExtendedRange({
+		clipStart: node.params.timeOffset,
+		clipEnd: node.params.timeOffset + node.params.duration,
+		transitionIn: node.params.transitionIn,
+		transitionOut: node.params.transitionOut,
+	});
+	if (context.time < range.start || context.time >= range.end) {
 		return null;
 	}
 
-	const sourceTimeTicks =
+	// Inside a transition window the clip is drawn a little before its start or
+	// after its end, so the source time can leave the media: hold the edge frame.
+	const clipTime = context.time - node.params.timeOffset;
+	const unclampedSourceTicks =
 		node.params.trimStart +
 		getSourceTimeAtClipTime({
 			clipTime,
 			retime: node.params.retime,
 		});
+	const lastFrameTicks =
+		node.params.sourceDuration !== undefined
+			? Math.max(0, node.params.sourceDuration - TICKS_PER_SECOND / 30)
+			: Number.POSITIVE_INFINITY;
+	const sourceTimeTicks = Math.min(
+		Math.max(0, unclampedSourceTicks),
+		lastFrameTicks,
+	);
 	const frame = await videoCache.getFrameAt({
 		mediaId: node.params.mediaId,
 		file: node.params.file,

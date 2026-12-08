@@ -20,6 +20,7 @@ import {
 	RainDropIcon,
 	MusicNote03Icon,
 	MagicWand05Icon,
+	ArrowLeftRightIcon,
 	DashboardSpeed02Icon,
 } from "@hugeicons/core-free-icons";
 import { ElementParamsTab } from "./components/element-params-tab";
@@ -37,6 +38,7 @@ const TRANSFORM_PARAM_KEYS = [
 	"transform.rotate",
 ] as const;
 
+const TRANSITION_PARAM_KEYS = ["transition.type", "transition.duration"] as const;
 const BLENDING_PARAM_KEYS = ["opacity", "blendMode"] as const;
 const AUDIO_PARAM_KEYS = ["volume", "muted"] as const;
 const TEXT_PARAM_KEYS = [
@@ -110,6 +112,26 @@ function buildBlendingTab({
 				trackId={trackId}
 				paramKeys={BLENDING_PARAM_KEYS}
 				sectionKey="blending"
+			/>
+		),
+	};
+}
+
+function buildTransitionTab({
+	element,
+}: {
+	element: VideoElement | ImageElement;
+}): PropertiesTabDef {
+	return {
+		id: "transition",
+		label: "Transition",
+		icon: <HugeiconsIcon icon={ArrowLeftRightIcon} size={16} />,
+		content: ({ trackId }) => (
+			<ElementParamsTab
+				element={element}
+				trackId={trackId}
+				paramKeys={TRANSITION_PARAM_KEYS}
+				sectionKey="transition"
 			/>
 		),
 	};
@@ -249,6 +271,7 @@ function getVideoConfig({
 			buildTransformTab({ element }),
 			...(showAudioTab ? [buildAudioTab({ element })] : []),
 			buildSpeedTab({ element }),
+			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
 			buildMasksTab({ element }),
 			buildClipEffectsTab({ element }),
@@ -265,6 +288,7 @@ function getImageConfig({
 		defaultTab: "transform",
 		tabs: [
 			buildTransformTab({ element }),
+			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
 			buildMasksTab({ element }),
 			buildClipEffectsTab({ element }),
