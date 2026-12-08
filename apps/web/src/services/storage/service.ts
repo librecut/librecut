@@ -584,10 +584,10 @@ class StorageService {
 		// Migrations must complete before any write — otherwise the import races
 		// with the memoized ensureMigrations() and may end up in a half-migrated store.
 		await this.ensureMigrations();
-		await this.projectsAdapter.set(
-			serializedProject.metadata.id,
-			serializedProject,
-		);
+		await this.projectsAdapter.set({
+			key: serializedProject.metadata.id,
+			value: serializedProject,
+		});
 	}
 
 	isFullySupported(): boolean {
