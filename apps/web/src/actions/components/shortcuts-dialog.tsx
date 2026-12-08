@@ -7,6 +7,7 @@ import {
 	useKeyboardShortcutsHelp,
 } from "@/actions/use-keyboard-shortcuts-help";
 import { useKeybindingsStore } from "@/actions/keybindings-store";
+import type { ShortcutKey } from "@/actions/keybinding";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -24,8 +25,14 @@ export function ShortcutsDialog({
 	isOpen: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const [recordingShortcut, setRecordingShortcut] =
-		useState<KeyboardShortcut | null>(null);
+	// `replaceKey` is the single binding being edited; null means a new
+	// additional binding for the action.
+	const [recording, setRecording] = useState<{
+		shortcut: KeyboardShortcut;
+		replaceKey: ShortcutKey | null;
+	} | null>(null);
+	const recordingShortcut = recording?.shortcut ?? null;
+	const setRecordingShortcut = (value: null) => setRecording(value);
 
 	const {
 		updateKeybinding,
@@ -63,9 +70,9 @@ export function ShortcutsDialog({
 					return;
 				}
 
-				const oldKeys = getKeybindingsForAction(recordingShortcut.action);
-				for (const key of oldKeys) {
-					removeKeybinding(key);
+				// Editing one binding leaves the action's other bindings alone.
+				if (recording?.replaceKey && recording.replaceKey !== keyString) {
+					removeKeybinding(recording.replaceKey);
 				}
 
 				updateKeybinding({
@@ -91,6 +98,7 @@ export function ShortcutsDialog({
 			document.removeEventListener("click", handleClickOutside);
 		};
 	}, [
+		recording,
 		recordingShortcut,
 		getKeybindingString,
 		updateKeybinding,
@@ -101,8 +109,14 @@ export function ShortcutsDialog({
 		isRecording,
 	]);
 
-	const handleStartRecording = (shortcut: KeyboardShortcut) => {
-		setRecordingShortcut(shortcut);
+	const handleStartRecording = ({
+		shortcut,
+		replaceKey,
+	}: {
+		shortcut: KeyboardShortcut;
+		replaceKey: ShortcutKey | null;
+	}) => {
+		setRecording({ shortcut, replaceKey });
 		setIsRecording(true);
 	};
 
@@ -130,7 +144,9 @@ export function ShortcutsDialog({
 												isRecording={
 													shortcut.action === recordingShortcut?.action
 												}
-												onStartRecording={() => handleStartRecording(shortcut)}
+												rawKeys={getKeybindingsForAction(shortcut.action)}
+												onStartRecording={handleStartRecording}
+												onRemoveKey={removeKeybinding}
 											/>
 										))}
 								</div>
@@ -150,22 +166,33 @@ export function ShortcutsDialog({
 
 function ShortcutItem({
 	shortcut,
+	rawKeys,
 	isRecording,
 	onStartRecording,
+	onRemoveKey,
 }: {
 	shortcut: KeyboardShortcut;
+	/** The stored bindings, in the same order as `shortcut.keys`. */
+	rawKeys: ShortcutKey[];
 	isRecording: boolean;
-	onStartRecording: (params: { shortcut: KeyboardShortcut }) => void;
+	onStartRecording: (params: {
+		shortcut: KeyboardShortcut;
+		replaceKey: ShortcutKey | null;
+	}) => void;
+	onRemoveKey: (key: ShortcutKey) => void;
 }) {
-	const displayKeys = shortcut.keys.filter((key: string) => {
-		if (
-			key.includes("Cmd") &&
-			shortcut.keys.includes(key.replace("Cmd", "Ctrl"))
-		)
-			return false;
+	// Keep each binding's position in `rawKeys` so edits hit the right one.
+	const displayKeys = shortcut.keys
+		.map((key: string, rawIndex: number) => ({ key, rawIndex }))
+		.filter(({ key }) => {
+			if (
+				key.includes("Cmd") &&
+				shortcut.keys.includes(key.replace("Cmd", "Ctrl"))
+			)
+				return false;
 
-		return true;
-	});
+			return true;
+		});
 
 	return (
 		<div className="flex items-center justify-between">
@@ -176,27 +203,60 @@ function ShortcutItem({
 				<span className="text-sm">{shortcut.description}</span>
 			</div>
 			<div className="flex items-center gap-2">
-				{displayKeys.map((key: string, index: number) => (
-					<div key={key} className="flex items-center gap-2">
-						<div className="flex items-center gap-1">
-							{key.split("+").map((keyPart: string, partIndex: number) => {
-								const keyId = `${shortcut.id}-${index}-${partIndex}`;
-								return (
-									<EditableShortcutKey
-										key={keyId}
-										isRecording={isRecording}
-										onStartRecording={() => onStartRecording({ shortcut })}
+				{displayKeys.map(({ key, rawIndex }, index) => {
+					const rawKey = rawKeys[rawIndex] ?? null;
+					return (
+						<div key={key} className="group flex items-center gap-2">
+							<div className="flex items-center gap-1">
+								{key.split("+").map((keyPart: string, partIndex: number) => {
+									const keyId = `${shortcut.id}-${index}-${partIndex}`;
+									return (
+										<EditableShortcutKey
+											key={keyId}
+											isRecording={isRecording}
+											onStartRecording={() =>
+												onStartRecording({ shortcut, replaceKey: rawKey })
+											}
+										>
+											{keyPart}
+										</EditableShortcutKey>
+									);
+								})}
+								{rawKey && displayKeys.length > 1 && (
+									<button
+										type="button"
+										className="text-muted-foreground hover:text-foreground px-1 text-xs opacity-0 transition-opacity group-hover:opacity-100"
+										title="Remove this shortcut"
+										aria-label={`Remove shortcut ${key}`}
+										onClick={(event) => {
+											event.preventDefault();
+											event.stopPropagation();
+											onRemoveKey(rawKey);
+										}}
 									>
-										{keyPart}
-									</EditableShortcutKey>
-								);
-							})}
+										×
+									</button>
+								)}
+							</div>
+							{index < displayKeys.length - 1 && (
+								<span className="text-muted-foreground text-xs">or</span>
+							)}
 						</div>
-						{index < displayKeys.length - 1 && (
-							<span className="text-muted-foreground text-xs">or</span>
-						)}
-					</div>
-				))}
+					);
+				})}
+				<button
+					type="button"
+					className="text-muted-foreground hover:text-foreground border-border rounded border px-1.5 text-xs"
+					title="Add another shortcut"
+					aria-label={`Add another shortcut for ${shortcut.description}`}
+					onClick={(event) => {
+						event.preventDefault();
+						event.stopPropagation();
+						onStartRecording({ shortcut, replaceKey: null });
+					}}
+				>
+					+
+				</button>
 			</div>
 		</div>
 	);
