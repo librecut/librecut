@@ -32,6 +32,16 @@ import {
 import { useContainerSize } from "@/hooks/use-container-size";
 import type { MediaTime } from "@/wasm";
 import type { ElementDragView, DropTarget } from "@/timeline";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { TimelineTrackContent } from "./timeline-track";
 import { TimelinePlayhead } from "./timeline-playhead";
 import { SelectionBox } from "@/selection/selection-box";
@@ -753,6 +763,8 @@ function TimelineTrackRows({
 }) {
 	const timeline = useEditor((e) => e.timeline);
 	const scene = useEditor((e) => e.scenes.getActiveSceneOrNull());
+	const [trackPendingDelete, setTrackPendingDelete] =
+		useState<TimelineTrack | null>(null);
 	const tracks = useMemo<TimelineTrack[]>(
 		() =>
 			scene
@@ -804,6 +816,37 @@ function TimelineTrackRows({
 
 	return (
 		<>
+			<AlertDialog
+				open={trackPendingDelete !== null}
+				onOpenChange={(open) => {
+					if (!open) setTrackPendingDelete(null);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete track?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This removes the track and its{" "}
+							{trackPendingDelete?.elements.length ?? 0} element
+							{trackPendingDelete?.elements.length === 1 ? "" : "s"}. You can
+							undo it afterwards.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={() => {
+								if (trackPendingDelete) {
+									timeline.removeTrack({ trackId: trackPendingDelete.id });
+								}
+								setTrackPendingDelete(null);
+							}}
+						>
+							Delete track
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 			{sortedTracks.map(({ track, index }) => (
 				<ContextMenu key={track.id}>
 					<ContextMenuTrigger asChild>
@@ -872,7 +915,12 @@ function TimelineTrackRows({
 								icon={<HugeiconsIcon icon={Delete02Icon} />}
 								onClick={(event: React.MouseEvent) => {
 									event.stopPropagation();
-									timeline.removeTrack({ trackId: track.id });
+									// An empty track has nothing to lose, so skip the prompt.
+									if (track.elements.length === 0) {
+										timeline.removeTrack({ trackId: track.id });
+										return;
+									}
+									setTrackPendingDelete(track);
 								}}
 								variant="destructive"
 							>
