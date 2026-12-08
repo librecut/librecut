@@ -25,6 +25,12 @@ import {
 	FallbackAudioBufferSink,
 } from "@/services/audio-cache/fallback-audio-buffer-sink";
 import { TICKS_PER_SECOND } from "@/wasm";
+import { resolveTrackTransitions } from "@/transitions/track";
+import {
+	hasAudioFades,
+	resolveAudioFadeGain,
+	type AudioFades,
+} from "@/transitions/audio";
 import {
 	computeRmsBuckets,
 	type SampleBucket,
@@ -43,6 +49,8 @@ export interface CollectedAudioElement {
 	volume: number;
 	muted: boolean;
 	retime?: RetimeConfig;
+	/** Fades from a transition at either end of this clip. */
+	fades?: AudioFades;
 }
 
 export function createAudioContext({
@@ -137,6 +145,48 @@ export function timelineHasAudio({
 	);
 }
 
+/**
+ * Audio fades from clip-to-clip transitions, keyed by element id: the outgoing
+ * clip fades out over half the window before the cut and the incoming clip
+ * fades in over half the window after it.
+ */
+export function resolveAudioFadesByElement({
+	tracks,
+}: {
+	tracks: SceneTracks;
+}): Map<string, AudioFades> {
+	const fades = new Map<string, AudioFades>();
+	const get = (id: string): AudioFades => {
+		let entry = fades.get(id);
+		if (!entry) {
+			entry = { inSeconds: 0, outSeconds: 0 };
+			fades.set(id, entry);
+		}
+		return entry;
+	};
+
+	for (const track of [...tracks.overlay, tracks.main]) {
+		const elements = track.elements
+			.filter((element) => !("hidden" in element && element.hidden))
+			.slice()
+			.sort((a, b) =>
+				a.startTime !== b.startTime
+					? a.startTime - b.startTime
+					: a.id.localeCompare(b.id),
+			);
+		const transitions = resolveTrackTransitions({ elements });
+		for (const [index, element] of elements.entries()) {
+			const transition = transitions.get(element.id);
+			const next = elements[index + 1];
+			if (!transition || !next) continue;
+			const half = transition.duration / 2 / TICKS_PER_SECOND;
+			get(element.id).outSeconds = half;
+			get(next.id).inSeconds = half;
+		}
+	}
+	return fades;
+}
+
 export async function collectAudioElements({
 	tracks,
 	mediaAssets,
@@ -147,6 +197,7 @@ export async function collectAudioElements({
 	audioContext: AudioContext;
 }): Promise<CollectedAudioElement[]> {
 	const candidates = collectAudibleCandidates({ tracks, mediaAssets });
+	const fadesByElement = resolveAudioFadesByElement({ tracks });
 	const mediaMap = new Map<string, MediaAsset>(
 		mediaAssets.map((media) => [media.id, media]),
 	);
@@ -175,6 +226,7 @@ export async function collectAudioElements({
 						}),
 						muted: isElementMuted({ element }),
 						retime: element.retime,
+						fades: fadesByElement.get(element.id),
 					};
 				}),
 			);
@@ -204,6 +256,7 @@ export async function collectAudioElements({
 						}),
 						muted: isElementMuted({ element }),
 						retime: element.retime,
+						fades: fadesByElement.get(element.id),
 					};
 				}),
 			);
@@ -381,6 +434,8 @@ export interface AudioClipSource {
 	volume: number;
 	muted: boolean;
 	retime?: RetimeConfig;
+	/** Fades from a transition at either end of this clip. */
+	fades?: AudioFades;
 }
 
 async function fetchLibraryAudioSource({
@@ -482,11 +537,13 @@ function collectMediaAudioClip({
 	mediaAsset,
 	muted,
 	volume,
+	fades,
 }: {
 	element: AudioCapableElement;
 	mediaAsset: MediaAsset;
 	muted: boolean;
 	volume: number;
+	fades?: AudioFades;
 }): AudioClipSource {
 	return {
 		timelineElement: element,
@@ -500,6 +557,7 @@ function collectMediaAudioClip({
 		volume,
 		muted,
 		retime: element.retime,
+		fades,
 	};
 }
 
@@ -574,6 +632,7 @@ export async function collectAudioClips({
 	mediaAssets: MediaAsset[];
 }): Promise<AudioClipSource[]> {
 	const orderedTracks = [...tracks.overlay, tracks.main, ...tracks.audio];
+	const fadesByElement = resolveAudioFadesByElement({ tracks });
 	const clips: AudioClipSource[] = [];
 	const mediaMap = new Map<string, MediaAsset>(
 		mediaAssets.map((asset) => [asset.id, asset]),
@@ -627,6 +686,7 @@ export async function collectAudioClips({
 							mediaAsset,
 							muted,
 							volume,
+							fades: fadesByElement.get(element.id),
 						}),
 					);
 				}
@@ -872,12 +932,20 @@ function mixAudioChannels({
 			const lowerIndex = Math.floor(sourceIndex);
 			const upperIndex = Math.min(sourceData.length - 1, lowerIndex + 1);
 			const fraction = sourceIndex - lowerIndex;
-			const gain = hasAnimatedVolume({ element: element.timelineElement })
+			const baseGain = hasAnimatedVolume({ element: element.timelineElement })
 				? resolveEffectiveAudioGain({
 						element: element.timelineElement,
 						localTime: clipTime,
 					})
 				: element.volume;
+			const gain = hasAudioFades(element.fades)
+				? baseGain *
+					resolveAudioFadeGain({
+						localTime: clipTime,
+						duration: elementDuration,
+						fades: element.fades,
+					})
+				: baseGain;
 			outputData[outputIndex] +=
 				(sourceData[lowerIndex] * (1 - fraction) +
 					sourceData[upperIndex] * fraction) *

@@ -6,8 +6,14 @@ import { createAudioContext, collectAudioClips } from "@/media/audio";
 import {
 	buildAudioGainAutomation,
 	hasAnimatedVolume,
+	resolveEffectiveAudioGain,
 } from "@/timeline/audio-state";
 import { createAudioMasteringChain } from "@/media/audio-mastering";
+import {
+	getAudioFadeSampleTimes,
+	hasAudioFades,
+	resolveAudioFadeGain,
+} from "@/transitions/audio";
 import {
 	getClipTimeAtSourceTime,
 	getSourceTimeAtClipTime,
@@ -369,6 +375,16 @@ export class AudioManager {
 				}
 			}
 
+			if (hasAudioFades(clip.fades)) {
+				this.scheduleChunkFade({
+					clip,
+					clipGain,
+					startTimestamp: Math.max(startTimestamp, audioContext.currentTime),
+					chunkLocalTime: Math.max(0, timelineTime - clip.startTime),
+					chunkSeconds: buffer.duration / (clip.retime?.rate ?? 1),
+				});
+			}
+
 			this.queuedSources.add(node);
 			node.addEventListener("ended", () => {
 				node.disconnect();
@@ -513,6 +529,34 @@ export class AudioManager {
 		return mode === "curve";
 	}
 
+	/** Ramps one streamed chunk's gain through the clip's transition fades. */
+	private scheduleChunkFade({
+		clip,
+		clipGain,
+		startTimestamp,
+		chunkLocalTime,
+		chunkSeconds,
+	}: {
+		clip: AudioClipSource;
+		clipGain: GainNode;
+		startTimestamp: number;
+		chunkLocalTime: number;
+		chunkSeconds: number;
+	}): void {
+		const at = (offset: number) =>
+			clip.volume *
+			resolveAudioFadeGain({
+				localTime: chunkLocalTime + offset,
+				duration: clip.duration,
+				fades: clip.fades,
+			});
+		clipGain.gain.setValueAtTime(at(0), startTimestamp);
+		clipGain.gain.linearRampToValueAtTime(
+			at(chunkSeconds),
+			startTimestamp + chunkSeconds,
+		);
+	}
+
 	private scheduleClipGainAutomation({
 		audioContext,
 		clip,
@@ -529,15 +573,56 @@ export class AudioManager {
 		clipGain.gain.cancelScheduledValues(startTimestamp);
 		clipGain.gain.setValueAtTime(clip.volume, startTimestamp);
 
-		if (!hasAnimatedVolume({ element: clip.timelineElement })) {
+		const animated = hasAnimatedVolume({ element: clip.timelineElement });
+		const fades = hasAudioFades(clip.fades) ? clip.fades : undefined;
+		if (!animated && !fades) {
 			return;
 		}
 
-		const points = buildAudioGainAutomation({
-			element: clip.timelineElement,
-			fromLocalTime: startLocalTime,
-			toLocalTime: clip.duration,
-		});
+		const baseGainAt = (localTime: number) =>
+			animated
+				? resolveEffectiveAudioGain({
+						element: clip.timelineElement,
+						localTime,
+					})
+				: clip.volume;
+
+		// Breakpoints: the volume automation's own points, plus fine samples
+		// through the fade regions (elsewhere the fade gain is 1).
+		const times = new Set<number>();
+		if (animated) {
+			for (const point of buildAudioGainAutomation({
+				element: clip.timelineElement,
+				fromLocalTime: startLocalTime,
+				toLocalTime: clip.duration,
+			})) {
+				times.add(point.localTime);
+			}
+		} else {
+			times.add(startLocalTime);
+			times.add(clip.duration);
+		}
+		if (fades) {
+			for (const t of getAudioFadeSampleTimes({
+				duration: clip.duration,
+				fades,
+			})) {
+				if (t >= startLocalTime) times.add(t);
+			}
+		}
+
+		const points = [...times]
+			.sort((a, b) => a - b)
+			.map((localTime) => ({
+				localTime,
+				gain:
+					baseGainAt(localTime) *
+					resolveAudioFadeGain({
+						localTime,
+						duration: clip.duration,
+						fades,
+					}),
+			}));
 
 		if (points.length === 0) {
 			return;
