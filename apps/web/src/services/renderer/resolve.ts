@@ -233,13 +233,23 @@ function resolveVisualState({
 		transform,
 		opacity,
 		reveal: transition.reveal ? buildRevealMask(transition.reveal) : undefined,
-		effectPasses: resolveEffectPassGroups({
-			effects: params.effects,
-			animations: params.animations,
-			localTime,
-			width: effectWidth,
-			height: effectHeight,
-		}),
+		effectPasses: [
+			...resolveEffectPassGroups({
+				effects: params.effects,
+				animations: params.animations,
+				localTime,
+				width: effectWidth,
+				height: effectHeight,
+			}),
+			...(transition.blur
+				? [
+						buildGaussianBlurPasses({
+							sigmaX: transition.blur * context.renderer.height,
+							sigmaY: transition.blur * context.renderer.height,
+						}),
+					]
+				: []),
+		],
 	};
 }
 

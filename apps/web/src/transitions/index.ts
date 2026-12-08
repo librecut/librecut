@@ -33,7 +33,8 @@ export type TransitionType =
 	| "wipe-right"
 	| "wipe-up"
 	| "wipe-down"
-	| "iris";
+	| "iris"
+	| "blur-dissolve";
 
 export const TRANSITION_OPTIONS: Array<{
 	value: TransitionType;
@@ -55,6 +56,7 @@ export const TRANSITION_OPTIONS: Array<{
 	{ value: "wipe-up", label: "Wipe from bottom" },
 	{ value: "wipe-down", label: "Wipe from top" },
 	{ value: "iris", label: "Iris" },
+	{ value: "blur-dissolve", label: "Blur dissolve" },
 ];
 
 export const DEFAULT_TRANSITION_DURATION_SECONDS = 0.5;
@@ -79,7 +81,12 @@ export interface TransitionModifier {
 	 * relative to its width/height.
 	 */
 	reveal?: RevealRegion;
+	/** Gaussian blur strength as a fraction of the canvas height (0 = none). */
+	blur?: number;
 }
+
+/** Peak blur of a blur dissolve, as a fraction of the canvas height. */
+export const BLUR_DISSOLVE_PEAK = 0.03;
 
 export interface RevealRegion {
 	shape: "rectangle" | "ellipse";
@@ -192,6 +199,10 @@ const definitions: Record<TransitionType, TransitionDefinition> = {
 			};
 		},
 		outgoing: () => ({}),
+	},
+	"blur-dissolve": {
+		incoming: ({ p, e }) => ({ opacity: p, blur: BLUR_DISSOLVE_PEAK * (1 - e) }),
+		outgoing: ({ e }) => ({ blur: BLUR_DISSOLVE_PEAK * e }),
 	},
 	"zoom-out": {
 		incoming: ({ p, e }) => ({ opacity: p, scale: 1.5 - 0.5 * e }),
@@ -332,6 +343,7 @@ function combine(
 		dy: a.dy + b.dy,
 		scale: a.scale * b.scale,
 		reveal: a.reveal ?? b.reveal,
+		blur: Math.max(a.blur ?? 0, b.blur ?? 0) || undefined,
 	};
 }
 

@@ -3,6 +3,7 @@ import {
 	getExtendedRange,
 	resolveTransitionModifier,
 	type NodeTransition,
+	type TransitionType,
 } from "..";
 
 const canvas = { width: 1000, height: 500 };
@@ -124,5 +125,30 @@ describe("reveal transitions", () => {
 		expect(r!.width).toBeGreaterThan(0);
 		const later = run("iris", 10.5)?.reveal;
 		expect(later!.width).toBeGreaterThan(r!.width);
+	});
+});
+
+describe("blur dissolve", () => {
+	const canvas = { width: 1920, height: 1080 };
+	const at = (time: number, which: "in" | "out") =>
+		resolveTransitionModifier({
+			time,
+			clipStart: which === "in" ? 10 : 0,
+			clipEnd: which === "in" ? 20 : 10,
+			transitionIn: which === "in" ? { type: "blur-dissolve", duration: 2 } : undefined,
+			transitionOut: which === "out" ? { type: "blur-dissolve", duration: 2 } : undefined,
+			canvas,
+		});
+
+	test("incoming starts blurred and sharpens by the end of the window", () => {
+		expect(at(9, "in")?.blur).toBeCloseTo(0.03);
+		expect(at(10, "in")?.blur ?? 0).toBeGreaterThan(0);
+		expect(at(11, "in")?.blur ?? 0).toBeCloseTo(0);
+	});
+
+	test("outgoing stays opaque and blurs toward the end", () => {
+		expect(at(9, "out")?.blur ?? 0).toBeCloseTo(0);
+		expect(at(10, "out")?.opacity).toBe(1);
+		expect(at(10.999, "out")?.blur).toBeCloseTo(0.03, 3);
 	});
 });
