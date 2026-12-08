@@ -2,14 +2,27 @@ import type { NextConfig } from "next";
 import { withBotId } from "botid/next/config";
 import { withContentCollections } from "@content-collections/next";
 
+// Static (server-less) build for hosting under a subpath, e.g. civilkit.io/librecut.
+// Enabled with LIBRECUT_STATIC=1; see scripts/build-static.mjs.
+const isStatic = process.env.LIBRECUT_STATIC === "1";
+const staticBasePath = process.env.LIBRECUT_BASE_PATH ?? "/librecut";
+
 const nextConfig: NextConfig = {
 	compiler: {
 		removeConsole: process.env.NODE_ENV === "production",
 	},
 	reactStrictMode: true,
 	productionBrowserSourceMaps: true,
-	output: "standalone",
+	...(isStatic
+		? {
+				output: "export" as const,
+				basePath: staticBasePath,
+				assetPrefix: staticBasePath,
+				trailingSlash: true,
+			}
+		: { output: "standalone" as const }),
 	images: {
+		unoptimized: isStatic,
 		remotePatterns: [
 			{
 				protocol: "https",
@@ -51,4 +64,6 @@ const nextConfig: NextConfig = {
 	},
 };
 
-export default withContentCollections(withBotId(nextConfig));
+export default withContentCollections(
+	isStatic ? nextConfig : withBotId(nextConfig),
+);

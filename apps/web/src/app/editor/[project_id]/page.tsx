@@ -35,9 +35,19 @@ import {
 	getBookmarkPreviewOverlaySource,
 } from "@/timeline/bookmarks/index";
 
+// In the static build every project shares one pre-rendered shell ("_"), so the
+// real id has to come from the URL.
+function useProjectIdFromUrl(paramId: string) {
+	return useMemo(() => {
+		if (paramId !== "_" || typeof window === "undefined") return paramId;
+		const match = window.location.pathname.match(/\/editor\/([^/]+)/);
+		return match ? decodeURIComponent(match[1]) : paramId;
+	}, [paramId]);
+}
+
 export default function Editor() {
 	const params = useParams();
-	const projectId = params.project_id as string;
+	const projectId = useProjectIdFromUrl(params.project_id as string);
 
 	return (
 		<MobileGate>
