@@ -5,6 +5,7 @@ import { ArrowLeftRightIcon } from "lucide-react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuSeparator,
@@ -80,6 +81,26 @@ export function TransitionMarkers({
 						],
 					});
 				};
+				const applyToAllCuts = () => {
+					const updates = joins.flatMap(({ from: other }) =>
+						other.type === "video" || other.type === "image"
+							? [
+									{
+										trackId: track.id,
+										elementId: other.id,
+										patch: {
+											params: {
+												...other.params,
+												"transition.type": value,
+												"transition.duration": duration,
+											},
+										} as never,
+									},
+								]
+							: [],
+					);
+					editor.timeline.updateElements({ updates });
+				};
 				const setTransition = (next: string) =>
 					setParam("transition.type", next);
 
@@ -135,6 +156,14 @@ export function TransitionMarkers({
 											</DropdownMenuRadioItem>
 										))}
 									</DropdownMenuRadioGroup>
+									{joins.length > 1 && (
+										<>
+											<DropdownMenuSeparator />
+											<DropdownMenuItem onSelect={applyToAllCuts}>
+												Apply to all cuts on this track
+											</DropdownMenuItem>
+										</>
+									)}
 								</>
 							)}
 						</DropdownMenuContent>
