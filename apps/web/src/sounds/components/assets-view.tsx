@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchSounds } from "@/sounds/api";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,9 +124,7 @@ function SoundEffectsView() {
 					setError({ error: null });
 				}
 
-				const response = await fetch(
-					"/api/sounds/search?page_size=50&sort=downloads",
-				);
+				const response = await fetchSounds("page_size=50&sort=downloads");
 
 				if (!shouldIgnore) {
 					if (!response.ok) {

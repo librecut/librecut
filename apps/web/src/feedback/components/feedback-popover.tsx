@@ -93,6 +93,9 @@ function useFeedback() {
 export function FeedbackPopover() {
 	const [open, setOpen] = useState(false);
 
+	// Feedback is posted to an API route the static build doesn't have.
+	if (process.env.NEXT_PUBLIC_LIBRECUT_STATIC === "1") return null;
+
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>

@@ -1,3 +1,4 @@
+import { fetchSounds } from "@/sounds/api";
 import { useEffect } from "react";
 import { useSoundsStore } from "@/sounds/sounds-store";
 
@@ -47,9 +48,7 @@ export function useSoundSearch({
 			}
 
 			searchParams.set("commercial_only", commercialOnly.toString());
-			const response = await fetch(
-				`/api/sounds/search?${searchParams.toString()}`,
-			);
+			const response = await fetchSounds(searchParams.toString());
 
 			if (response.ok) {
 				const data = await response.json();
@@ -95,8 +94,8 @@ export function useSoundSearch({
 				setSearchError({ error: null });
 				resetPagination();
 
-				const response = await fetch(
-					`/api/sounds/search?q=${encodeURIComponent(query)}&type=effects&page=1`,
+				const response = await fetchSounds(
+					`q=${encodeURIComponent(query)}&type=effects&page=1`,
 				);
 
 				if (!ignore) {
