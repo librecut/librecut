@@ -56,3 +56,25 @@ export function resolveTrackTransitions({
 	}
 	return transitions;
 }
+
+/**
+ * Every cut where a transition can go: a video or image followed directly by
+ * another video or image on the same track. `elements` must be sorted by start.
+ */
+export function findTransitionJoins({
+	elements,
+}: {
+	elements: TrackElement[];
+}): Array<{ from: TrackElement; to: TrackElement }> {
+	const joins: Array<{ from: TrackElement; to: TrackElement }> = [];
+	for (let i = 0; i < elements.length - 1; i++) {
+		const from = elements[i];
+		const to = elements[i + 1];
+		if (from.type !== "video" && from.type !== "image") continue;
+		if (to.type !== "video" && to.type !== "image") continue;
+		const gap = to.startTime - (from.startTime + from.duration);
+		if (Math.abs(gap) > TRANSITION_ADJACENCY_TOLERANCE) continue;
+		joins.push({ from, to });
+	}
+	return joins;
+}
