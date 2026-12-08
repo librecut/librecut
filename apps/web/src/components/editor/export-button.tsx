@@ -34,6 +34,12 @@ import {
 } from "@/components/section";
 import { useEditor } from "@/editor/use-editor";
 import { DEFAULT_EXPORT_OPTIONS } from "@/export/defaults";
+import {
+	EXPORT_PRESETS,
+	getDefaultExportPresetId,
+	getExportPresetById,
+	isAspectRatioMismatch,
+} from "@/export/presets";
 import { isWebCodecsExportSupported } from "@/services/renderer/media-recorder-support";
 import { convertVideoToH264 } from "@/media/ffmpeg-convert";
 import { toast } from "sonner";
@@ -104,15 +110,36 @@ function ExportPopover({
 	const activeProject = useEditor((e) => e.project.getActive());
 	const exportState = useEditor((e) => e.project.getExportState());
 	const { isExporting, progress, result: exportResult } = exportState;
+	// Shorts projects open on the YouTube Shorts preset.
+	const initialPreset = getExportPresetById({
+		id:
+			getDefaultExportPresetId({
+				projectType: activeProject?.metadata.projectType,
+			}) ?? "",
+	});
+	const [presetId, setPresetId] = useState<string>(
+		initialPreset?.id ?? "custom",
+	);
 	const [format, setFormat] = useState<ExportFormat>(
-		DEFAULT_EXPORT_OPTIONS.format,
+		initialPreset?.format ?? DEFAULT_EXPORT_OPTIONS.format,
 	);
 	const [quality, setQuality] = useState<ExportQuality>(
-		DEFAULT_EXPORT_OPTIONS.quality,
+		initialPreset?.quality ?? DEFAULT_EXPORT_OPTIONS.quality,
 	);
 	const [shouldIncludeAudio, setShouldIncludeAudio] = useState<boolean>(
 		DEFAULT_EXPORT_OPTIONS.includeAudio ?? true,
 	);
+	const selectedPreset =
+		presetId === "custom" ? undefined : getExportPresetById({ id: presetId });
+
+	const applyPreset = ({ id }: { id: string }) => {
+		setPresetId(id);
+		const preset = id === "custom" ? undefined : getExportPresetById({ id });
+		if (preset) {
+			setFormat(preset.format);
+			setQuality(preset.quality);
+		}
+	};
 
 	// When the browser lacks WebCodecs encoders, the SceneExporter falls back to
 	// a MediaRecorder-based path that always produces WebM (VP8/VP9 + Opus).
@@ -135,7 +162,7 @@ function ExportPopover({
 			options: {
 				format,
 				quality,
-				fps: activeProject.settings.fps,
+				fps: selectedPreset?.fps ?? activeProject.settings.fps,
 				includeAudio: shouldIncludeAudio,
 			},
 		});
@@ -209,11 +236,53 @@ function ExportPopover({
 						{!isExporting && (
 							<>
 								<div className="flex flex-col">
-									<Section
-										collapsible
-										defaultOpen={false}
-										showTopBorder={false}
-									>
+									<Section collapsible defaultOpen showTopBorder={false}>
+										<SectionHeader>
+											<SectionTitle>Platform preset</SectionTitle>
+										</SectionHeader>
+										<SectionContent>
+											<RadioGroup
+												value={presetId}
+												onValueChange={(value) => applyPreset({ id: value })}
+											>
+												<div className="flex items-center space-x-2">
+													<RadioGroupItem value="custom" id="preset-custom" />
+													<Label htmlFor="preset-custom">
+														Custom - choose format and quality below
+													</Label>
+												</div>
+												{EXPORT_PRESETS.map((preset) => (
+													<div
+														key={preset.id}
+														className="flex items-center space-x-2"
+													>
+														<RadioGroupItem
+															value={preset.id}
+															id={`preset-${preset.id}`}
+														/>
+														<Label htmlFor={`preset-${preset.id}`}>
+															{preset.label} - {preset.description}
+														</Label>
+													</div>
+												))}
+											</RadioGroup>
+											{selectedPreset &&
+												activeProject &&
+												isAspectRatioMismatch({
+													preset: selectedPreset,
+													canvas: activeProject.settings.canvasSize,
+												}) && (
+													<p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+														This project&apos;s canvas isn&apos;t the shape{" "}
+														{selectedPreset.label} expects. Change the canvas
+														size to match, or the video may be cropped or
+														letterboxed on upload.
+													</p>
+												)}
+										</SectionContent>
+									</Section>
+
+									<Section collapsible defaultOpen={false}>
 										<SectionHeader>
 											<SectionTitle>Format</SectionTitle>
 										</SectionHeader>
@@ -223,6 +292,7 @@ function ExportPopover({
 												onValueChange={(value) => {
 													if (isExportFormat(value)) {
 														setFormat(value);
+														setPresetId("custom");
 													}
 												}}
 											>
@@ -252,6 +322,7 @@ function ExportPopover({
 												onValueChange={(value) => {
 													if (isExportQuality(value)) {
 														setQuality(value);
+														setPresetId("custom");
 													}
 												}}
 											>
