@@ -454,6 +454,24 @@ export function useEditorActions() {
 	);
 
 	useActionHandler(
+		"cut-selected",
+		() => {
+			if (
+				editor.selection.getActiveSelectionKind() !== "elements" ||
+				selectedElements.length === 0
+			) {
+				return;
+			}
+			// Only remove the originals once they are safely on the clipboard.
+			if (!editor.clipboard.copy()) {
+				return;
+			}
+			editor.timeline.deleteElements({ elements: selectedElements });
+		},
+		undefined,
+	);
+
+	useActionHandler(
 		"paste-copied",
 		() => {
 			editor.clipboard.paste();
