@@ -14,8 +14,10 @@ cat > "$stage/public/_headers" <<'H'
   Cache-Control: public, max-age=31536000, immutable
 H
 cp "$root/deploy/wrangler.toml" "$root/deploy/worker.js" "$stage/"
-echo "staged at $stage (safe to delete afterwards)"
+echo "staged at $stage"
 [ "${1:-}" = "--dry-run" ] && exit 0
 # Run from outside the monorepo: its node_modules breaks `npx wrangler`.
 cd "$stage"
 npx --yes wrangler@4 deploy
+cd /
+rm -r "$stage"
