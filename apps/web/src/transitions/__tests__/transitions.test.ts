@@ -106,14 +106,18 @@ describe("reveal transitions", () => {
 			canvas,
 		});
 
-	test("wipe grows from the named edge and covers the clip at the end", () => {
-		const early = run("wipe-left", 9.2)?.reveal;
-		expect(early?.shape).toBe("rectangle");
-		// From the right: centre is right of middle, region narrower than the clip.
-		expect(early!.centerX).toBeGreaterThan(0);
-		expect(early!.width).toBeLessThan(1);
-		const fromLeft = run("wipe-right", 9.2)?.reveal;
-		expect(fromLeft!.centerX).toBeLessThan(0);
+	test("wipe edge starts beyond the named side and ends beyond the far side", () => {
+		const start = run("wipe-left", 9.01)?.reveal;
+		expect(start?.shape).toBe("split");
+		expect(start!.rotation).toBe(0);
+		// Gradient (line +/- feather/2) sits fully outside the clip at the start.
+		expect(start!.centerX - start!.feather! / 2).toBeGreaterThanOrEqual(0.499);
+		const end = run("wipe-left", 10.99)?.reveal;
+		expect(end!.centerX + end!.feather! / 2).toBeLessThanOrEqual(-0.499);
+		const fromLeft = run("wipe-right", 9.5)?.reveal;
+		expect(fromLeft!.rotation).toBe(180);
+		expect(run("wipe-up", 9.5)?.reveal?.rotation).toBe(90);
+		expect(run("wipe-down", 9.5)?.reveal?.rotation).toBe(270);
 		// Past the window the incoming clip is no longer modified.
 		expect(run("wipe-left", 11.5)?.reveal).toBeUndefined();
 	});

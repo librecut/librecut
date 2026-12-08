@@ -156,16 +156,42 @@ function resolveNodeTransition({
 	});
 }
 
-function buildRevealMask(region: RevealRegion): Mask {
+function buildRevealMask({
+	region,
+	width,
+	height,
+}: {
+	region: RevealRegion;
+	width: number;
+	height: number;
+}): Mask {
+	const base = {
+		inverted: false,
+		strokeColor: "#000000",
+		strokeWidth: 0,
+		strokeAlign: "center" as const,
+	};
+	if (region.shape === "split") {
+		const rotation = region.rotation ?? 0;
+		const alongX = Math.abs(Math.cos((rotation * Math.PI) / 180)) > 0.5;
+		return {
+			id: "transition-reveal",
+			type: "split",
+			params: {
+				...base,
+				feather: (region.feather ?? 0) * (alongX ? width : height),
+				centerX: region.centerX,
+				centerY: region.centerY,
+				rotation,
+			},
+		};
+	}
 	return {
 		id: "transition-reveal",
 		type: region.shape,
 		params: {
+			...base,
 			feather: 0,
-			inverted: false,
-			strokeColor: "#000000",
-			strokeWidth: 0,
-			strokeAlign: "center",
 			centerX: region.centerX,
 			centerY: region.centerY,
 			width: region.width,
@@ -232,7 +258,13 @@ function resolveVisualState({
 		localTime,
 		transform,
 		opacity,
-		reveal: transition.reveal ? buildRevealMask(transition.reveal) : undefined,
+		reveal: transition.reveal
+			? buildRevealMask({
+					region: transition.reveal,
+					width: effectWidth,
+					height: effectHeight,
+				})
+			: undefined,
 		effectPasses: [
 			...resolveEffectPassGroups({
 				effects: params.effects,

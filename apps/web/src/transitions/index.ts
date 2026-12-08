@@ -89,11 +89,15 @@ export interface TransitionModifier {
 export const BLUR_DISSOLVE_PEAK = 0.03;
 
 export interface RevealRegion {
-	shape: "rectangle" | "ellipse";
+	shape: "rectangle" | "ellipse" | "split";
 	centerX: number;
 	centerY: number;
 	width: number;
 	height: number;
+	/** Split only: the angle of the shown side's normal, in degrees. */
+	rotation?: number;
+	/** Split only: soft-edge width as a fraction of the clip along the normal. */
+	feather?: number;
 }
 
 export const IDENTITY_MODIFIER: TransitionModifier = {
@@ -141,18 +145,29 @@ function push({ sign }: { sign: 1 | -1 }): TransitionDefinition {
 	};
 }
 
-/** Incoming clip revealed by an edge that sweeps across it. */
+/** Width of a wipe's soft edge, as a fraction of the clip along the wipe direction. */
+export const WIPE_FEATHER = 0.12;
+
+/**
+ * Incoming clip revealed by a soft edge that sweeps across it. The edge is a
+ * split line whose gradient is `WIPE_FEATHER` wide; it travels past both sides of
+ * the clip so the clip starts fully hidden and ends fully shown.
+ */
 function wipe({ axis, sign }: { axis: "x" | "y"; sign: 1 | -1 }): TransitionDefinition {
+	const rotation = axis === "x" ? (sign === 1 ? 0 : 180) : sign === 1 ? 90 : 270;
 	return {
 		incoming: ({ e }) => {
-			// Region covers [edge, far side]; sign says which side it grows from.
-			const size = e;
-			const offset = sign * (0.5 - size / 2);
+			const line = sign * (0.5 + WIPE_FEATHER / 2 - e * (1 + WIPE_FEATHER));
 			return {
-				reveal:
-					axis === "x"
-						? { shape: "rectangle", centerX: offset, centerY: 0, width: size, height: 1 }
-						: { shape: "rectangle", centerX: 0, centerY: offset, width: 1, height: size },
+				reveal: {
+					shape: "split",
+					centerX: axis === "x" ? line : 0,
+					centerY: axis === "y" ? line : 0,
+					width: 1,
+					height: 1,
+					rotation,
+					feather: WIPE_FEATHER,
+				},
 			};
 		},
 		outgoing: () => ({}),
