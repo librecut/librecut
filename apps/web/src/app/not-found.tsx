@@ -1,3 +1,4 @@
+import { assetPath } from "@/utils/asset-path";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Undo2 } from "lucide-react";
@@ -15,7 +16,7 @@ export default function NotFound() {
             <div className="text-center">
                 <div className="mb-4">
                     <Image
-                        src="/images/404-custom.png"
+                        src={assetPath("/images/404-custom.png")}
                         alt="404 - Page Not Found"
                         width={300}
                         height={200}

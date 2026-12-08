@@ -1,3 +1,4 @@
+import { assetPath } from "@/utils/asset-path";
 import { createCanvasSurface } from "./canvas-utils";
 import { effectsRegistry, resolveEffectPasses } from "@/effects";
 import { buildDefaultParamValues } from "@/params/registry";
@@ -5,7 +6,7 @@ import type { ParamValues } from "@/params";
 import { gpuRenderer } from "./gpu-renderer";
 
 const PREVIEW_SIZE = 160;
-const PREVIEW_IMAGE_PATH = "/effects/preview.jpg";
+const PREVIEW_IMAGE_PATH = assetPath("/effects/preview.jpg");
 
 class EffectPreviewService {
 	private testSourceCanvas: OffscreenCanvas | null = null;
