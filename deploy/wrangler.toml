@@ -1,0 +1,14 @@
+# LibreCut at civilkit.io/librecut/: one Worker serving the static export as assets.
+# The export is built with basePath=/librecut and is staged under public/librecut/.
+# Rollback: remove the routes and `npx wrangler@4 deploy`, or `npx wrangler@4 delete`.
+name = "civilkit-librecut"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+routes = [
+  { pattern = "civilkit.io/librecut", zone_name = "civilkit.io" },
+  { pattern = "civilkit.io/librecut/*", zone_name = "civilkit.io" },
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
