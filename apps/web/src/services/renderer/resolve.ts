@@ -191,7 +191,7 @@ function buildRevealMask({
 		type: region.shape,
 		params: {
 			...base,
-			feather: 0,
+			feather: (region.feather ?? 0) * height,
 			centerX: region.centerX,
 			centerY: region.centerY,
 			width: region.width,

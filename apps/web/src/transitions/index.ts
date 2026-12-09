@@ -91,6 +91,9 @@ export interface TransitionModifier {
 	blur?: number;
 }
 
+/** Soft edge of the iris, as a fraction of the clip height. */
+export const IRIS_FEATHER = 0.06;
+
 /** Peak blur of a blur dissolve, as a fraction of the canvas height. */
 export const BLUR_DISSOLVE_PEAK = 0.03;
 
@@ -102,7 +105,7 @@ export interface RevealRegion {
 	height: number;
 	/** Split only: the angle of the shown side's normal, in degrees. */
 	rotation?: number;
-	/** Split only: soft-edge width as a fraction of the clip along the normal. */
+	/** Soft-edge width: for a split, a fraction of the clip along the normal; for an ellipse, a fraction of the clip height. */
 	feather?: number;
 }
 
@@ -209,7 +212,10 @@ const definitions: Record<TransitionType, TransitionDefinition> = {
 		incoming: ({ e, width, height }) => {
 			// Sizes are fractions of the clip box, so scale by each axis to get a
 			// true circle; the full diameter (2x half-diagonal) clears the corners.
-			const diameter = Math.hypot(width, height) * e;
+			// The feather spills about one feather-width either side of the edge, so
+			// start below zero and end past the corners to hide both halos.
+			const pad = 2 * IRIS_FEATHER * height;
+			const diameter = Math.max(0, (Math.hypot(width, height) + 2 * pad) * e - pad);
 			return {
 				reveal: {
 					shape: "ellipse",
@@ -217,6 +223,7 @@ const definitions: Record<TransitionType, TransitionDefinition> = {
 					centerY: 0,
 					width: diameter / width,
 					height: diameter / height,
+					feather: IRIS_FEATHER,
 				},
 			};
 		},
