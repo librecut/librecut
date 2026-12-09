@@ -46,3 +46,22 @@ export function getTimelineDurationForSourceSpan({
 	}
 	return sourceSpan / getSafeRate({ rate: retime?.rate ?? 1 });
 }
+
+/**
+ * Source-media offset (ticks, relative to the clip's trim start) shown at
+ * `clipTime`. A reversed clip walks its source span backwards.
+ */
+export function getSourceOffsetAtClipTime({
+	clipTime,
+	clipDuration,
+	retime,
+}: {
+	clipTime: number;
+	clipDuration: number;
+	retime?: RetimeConfig;
+}): number {
+	const forward = getSourceTimeAtClipTime({ clipTime, retime });
+	if (!retime?.reverse) return forward;
+	const span = getSourceTimeAtClipTime({ clipTime: clipDuration, retime });
+	return Math.max(0, span - forward);
+}

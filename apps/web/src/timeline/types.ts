@@ -82,6 +82,8 @@ export interface SceneTracks {
 export interface RetimeConfig {
 	rate: number;
 	maintainPitch?: boolean;
+	/** Play the clip backwards (video only; its source audio is muted). */
+	reverse?: boolean;
 }
 
 interface BaseAudioElement extends BaseTimelineElement {

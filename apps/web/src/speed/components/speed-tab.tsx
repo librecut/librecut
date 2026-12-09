@@ -49,12 +49,14 @@ function parseSpeedInput({ input }: { input: string }): number | null {
 function buildRetime({
 	rate,
 	maintainPitch,
+	reverse = false,
 }: {
 	rate: number;
 	maintainPitch: boolean;
+	reverse?: boolean;
 }) {
-	if (rate === DEFAULT_RETIME_RATE && !maintainPitch) return undefined;
-	return buildConstantRetime({ rate, maintainPitch });
+	if (rate === DEFAULT_RETIME_RATE && !maintainPitch && !reverse) return undefined;
+	return buildConstantRetime({ rate, maintainPitch, reverse });
 }
 
 export function SpeedTab({
@@ -70,6 +72,7 @@ export function SpeedTab({
 	});
 	const isPitchPreserveAvailable = canMaintainPitch({ rate });
 	const maintainPitch = element.retime?.maintainPitch ?? false;
+	const reverse = element.retime?.reverse ?? false;
 	const pendingRateRef = useRef(rate);
 
 	const commitRetime = ({
@@ -82,7 +85,7 @@ export function SpeedTab({
 		editor.timeline.updateElementRetime({
 			trackId,
 			elementId: element.id,
-			retime: buildRetime({ rate: nextRate, maintainPitch: nextMaintainPitch }),
+			retime: buildRetime({ rate: nextRate, maintainPitch: nextMaintainPitch, reverse }),
 		});
 	};
 
@@ -97,7 +100,7 @@ export function SpeedTab({
 						trackId,
 						elementId: element.id,
 						updates: {
-							retime: buildRetime({ rate: nextRate, maintainPitch }),
+							retime: buildRetime({ rate: nextRate, maintainPitch, reverse }),
 						},
 					},
 				],
@@ -139,6 +142,28 @@ export function SpeedTab({
 							isDefault={rate === DEFAULT_RETIME_RATE}
 						/>
 					</SectionField>
+					{element.type === "video" && (
+						<div className="flex items-center justify-between">
+							<span className="text-sm">Reverse (mutes audio)</span>
+							<Switch
+								checked={reverse}
+								onCheckedChange={(checked) => {
+									editor.timeline.updateElements({
+										updates: [
+											{
+												trackId,
+												elementId: element.id,
+												patch: {
+													retime: buildRetime({ rate, maintainPitch, reverse: checked }),
+													...(checked ? { isSourceAudioEnabled: false } : {}),
+												},
+											},
+										],
+									});
+								}}
+							/>
+						</div>
+					)}
 					<div className="flex items-center justify-between">
 						<span className="text-sm">Change pitch</span>
 						<Switch

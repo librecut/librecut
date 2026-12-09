@@ -7,7 +7,7 @@ import {
 } from "@/effects/definitions/blur";
 import { effectsRegistry, resolveEffectPasses } from "@/effects";
 import type { Effect, EffectPass } from "@/effects/types";
-import { getSourceTimeAtClipTime } from "@/retime";
+import { getSourceOffsetAtClipTime } from "@/retime";
 import {
 	getExtendedRange,
 	resolveTransitionModifier,
@@ -308,8 +308,9 @@ async function resolveVideoNode({
 	const clipTime = context.time - node.params.timeOffset;
 	const unclampedSourceTicks =
 		node.params.trimStart +
-		getSourceTimeAtClipTime({
+		getSourceOffsetAtClipTime({
 			clipTime,
+			clipDuration: node.params.duration,
 			retime: node.params.retime,
 		});
 	const lastFrameTicks =
@@ -537,8 +538,9 @@ async function resolveBackdropSource({
 	if (node.params.mediaType === "video") {
 		const sourceTimeTicks =
 			node.params.trimStart +
-			getSourceTimeAtClipTime({
+			getSourceOffsetAtClipTime({
 				clipTime,
+				clipDuration: node.params.duration,
 				retime: node.params.retime,
 			});
 		const frame = await videoCache.getFrameAt({
