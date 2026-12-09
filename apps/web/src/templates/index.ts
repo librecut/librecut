@@ -118,10 +118,10 @@ export const TEMPLATES: Template[] = [
 		group: "Designs",
 		swatch: `linear-gradient(135deg,#0b1220,#1e293b)`,
 		items: [
-			{ kind: "graphic", name: "Panel", definitionId: "rectangle", w: 0.36, h: 0.11, x: -0.26, y: 0.34, duration: 5, params: { fill: "#0b1220e8" }, animations: [slideX(-420, 0.6), fadeIn(0.4), slideOutX(-420, 0.5)] },
-			{ kind: "graphic", name: "Accent", definitionId: "rectangle", w: 0.007, h: 0.11, x: -0.437, y: 0.34, duration: 5, params: { fill: CYAN }, animations: [slideX(-420, 0.6), slideOutX(-420, 0.5)] },
-			{ kind: "text", name: "Name", content: "Your Name", x: -0.415, y: 0.32, at: 0.25, duration: 4.75, params: { fontSize: 4.6, fontWeight: "bold", color: "#ffffff", textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
-			{ kind: "text", name: "Role", content: "ROLE  ·  LOCATION", x: -0.415, y: 0.365, at: 0.4, duration: 4.6, params: { fontSize: 2.3, letterSpacing: 9, color: CYAN, textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
+			{ kind: "graphic", name: "Panel", definitionId: "rectangle", w: 0.36, h: 0.13, x: -0.26, y: 0.335, duration: 5, params: { fill: "#0b1220e8" }, animations: [slideX(-420, 0.6), fadeIn(0.4), slideOutX(-420, 0.5)] },
+			{ kind: "graphic", name: "Accent", definitionId: "rectangle", w: 0.007, h: 0.13, x: -0.437, y: 0.335, duration: 5, params: { fill: CYAN }, animations: [slideX(-420, 0.6), slideOutX(-420, 0.5)] },
+			{ kind: "text", name: "Name", content: "Your Name", x: -0.415, y: 0.308, at: 0.25, duration: 4.75, params: { fontSize: 4.6, fontWeight: "bold", color: "#ffffff", textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
+			{ kind: "text", name: "Role", content: "ROLE  ·  LOCATION", x: -0.415, y: 0.368, at: 0.4, duration: 4.6, params: { fontSize: 2.3, letterSpacing: 9, color: CYAN, textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
 		],
 	},
 	{
@@ -136,7 +136,7 @@ export const TEMPLATES: Template[] = [
 			{ kind: "text", name: "Title", content: "NEW EPISODE", y: -0.04, at: 0.1, duration: 3.9, params: { fontSize: 14, fontWeight: "bold", letterSpacing: 12, color: "#ffffff" }, animations: ["pop-in", fadeOut(0.4)] },
 			{ kind: "text", name: "Tag", content: "EPISODE 01", y: 0.22, at: 0.6, duration: 3.4, params: { fontSize: 3.8, fontWeight: "bold", letterSpacing: 9, color: "#ffffff", ...box(PINK, 4) }, animations: ["slide-up-in", fadeOut(0.4)] },
 			{ kind: "effect", effectType: "glitch", params: { amount: 75 }, duration: 0.6 },
-			{ kind: "effect", effectType: "rgb-split", params: { amount: 30 }, duration: 4 },
+			{ kind: "effect", effectType: "rgb-split", params: { amount: 16 }, duration: 4 },
 		],
 	},
 	{
