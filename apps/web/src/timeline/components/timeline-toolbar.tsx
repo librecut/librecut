@@ -1,3 +1,6 @@
+import { toast } from "sonner";
+import { buildConstantRetime } from "@/retime";
+import { MIN_RETIME_RATE } from "@/retime/rate";
 import { useEditor } from "@/editor/use-editor";
 import { useElementSelection } from "@/timeline/hooks/element/use-element-selection";
 import {
@@ -129,6 +132,36 @@ function ToolbarLeftSection() {
 			element: selectedElement.element,
 		});
 
+	const canFreeze = selectedElement?.element.type === "video";
+	const freezeAtPlayhead = () => {
+		if (!selectedElement || selectedElement.element.type !== "video") return;
+		const { track, element } = selectedElement;
+		const time = editor.playback.getCurrentTime();
+		if (time <= element.startTime || time >= element.startTime + element.duration) {
+			toast.error("Move the playhead inside the clip first");
+			return;
+		}
+		const rightSide = editor.timeline.splitElements({
+			elements: [{ trackId: track.id, elementId: element.id }],
+			splitTime: time,
+		});
+		const right = rightSide[0];
+		if (!right) return;
+		editor.timeline.updateElements({
+			updates: [
+				{
+					trackId: right.trackId,
+					elementId: right.elementId,
+					patch: {
+						retime: buildConstantRetime({ rate: MIN_RETIME_RATE, maintainPitch: false }),
+						isSourceAudioEnabled: false,
+					},
+				},
+			],
+		});
+		toast.success("Frozen from the playhead; trim the end to set how long it holds");
+	};
+
 	const handleAction = ({
 		action,
 		event,
@@ -191,9 +224,12 @@ function ToolbarLeftSection() {
 
 				<ToolbarButton
 					icon={<HugeiconsIcon icon={SnowIcon} />}
-					tooltip="Freeze frame (coming soon)"
-					disabled={true}
-					onClick={({ event: _event }) => {}}
+					tooltip="Freeze frame (holds the frame at the playhead)"
+					disabled={!canFreeze}
+					onClick={({ event }) => {
+						event.stopPropagation();
+						freezeAtPlayhead();
+					}}
 				/>
 
 				<ToolbarButton
