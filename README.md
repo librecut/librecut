@@ -1,17 +1,46 @@
-# LibreCut
+<p align="center">
+  <img src="docs/assets/logo.svg" width="96" alt="LibreCut logo" />
+</p>
 
-A free, open-source video editor that runs in your browser. Try it at https://civilkit.io/librecut/.
+<h1 align="center">LibreCut</h1>
 
-LibreCut is a fork of [OpenCut](https://github.com/OpenCut-app/OpenCut) (MIT). It adds clip transitions
-(dissolve, slides, pushes, soft wipes, iris, blur dissolve, spin, cross zoom, with audio fades), a
-static-export build and a Cloudflare deploy (see `deploy/README.md`). The sections below are from
-upstream and still describe the original project.
+<p align="center">
+  A free, open-source video editor that runs entirely in your browser.<br />
+  No sign-up, no watermark, and your videos never leave your device.
+</p>
+
+<p align="center">
+  <a href="https://civilkit.io/librecut/"><b>Open the editor</b></a> ·
+  <a href="https://github.com/librecut/librecut/issues">Report a bug</a> ·
+  <a href="https://github.com/librecut/librecut/issues">Request a feature</a>
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" />
+  <img alt="Runs in the browser" src="https://img.shields.io/badge/runs%20in-the%20browser-brightgreen.svg" />
+  <img alt="Rust + WebAssembly" src="https://img.shields.io/badge/core-Rust%20%2B%20WASM-orange.svg" />
+</p>
+
+## What you can do
+
+- **Multi-track timeline**: video, images, audio, text and stickers, with split, trim, keyframes and snapping.
+- **Transitions**: dissolve, slides, pushes, soft wipes, iris, blur dissolve, spin and cross zoom, with audio fades. Drag one onto a cut, or click to apply. Gap markers help you close small gaps.
+- **Filters and colour**: 12 one-click looks (black and white, sepia, cinematic, vintage and more) plus sliders for brightness, contrast, saturation, hue, temperature, tint, fade, sharpen, vignette and grain.
+- **Green screen**: chroma key with similarity, edge softness and spill removal.
+- **Effects**: pixelate, RGB split, glitch, wave, mirror, invert, posterize, sketch, zoom blur and blur, all GPU-rendered.
+- **Text**: ready-made styles (big title, caption box, neon, typewriter, lower third) with full control over font, colour and background.
+- **Animations**: fade, pop, slide, spin, shrink and slow-zoom presets that add editable keyframes.
+- **Freeze frame**: hold a single frame from any clip.
+- **Captions**: add and style subtitles.
+- **Private by design**: editing and export happen locally in your browser using WebAssembly and your GPU.
 
 ## Why?
 
-- **Privacy**: Your videos stay on your device
-- **Free features**: Most basic CapCut features are now paywalled 
-- **Simple**: People want editors that are easy to use - CapCut proved that
+- **Privacy**: your videos stay on your device.
+- **Free**: the basic features of popular editors are increasingly paywalled. Here they are not.
+- **Simple**: an editor people can pick up in minutes.
+
+LibreCut is a fork of [OpenCut](https://github.com/OpenCut-app/OpenCut) (MIT). It adds the transitions, colour grading, effects, text and animation presets above, a static-export build, and a Cloudflare deploy (see [`deploy/README.md`](deploy/README.md)).
 
 ## Project Structure
 
@@ -130,9 +159,7 @@ The app will be available at [http://localhost:3100](http://localhost:3100).
 
 We welcome contributions! While we're actively developing and refactoring certain areas, there are plenty of opportunities to contribute effectively.
 
-**🎯 Focus areas:** Timeline functionality, project management, performance, bug fixes, and UI improvements outside the preview panel.
-
-**⚠️ Avoid for now:** Preview panel enhancements (fonts, stickers, effects) and export functionality - we're refactoring these with a new binary rendering approach.
+**Good places to help:** new transitions, effects and text presets, timeline polish, performance, bug fixes, and testing exports on different browsers.
 
 See our [Contributing Guide](.github/CONTRIBUTING.md) for detailed setup instructions, development guidelines, and complete focus area guidance.
 
@@ -146,7 +173,3 @@ See our [Contributing Guide](.github/CONTRIBUTING.md) for detailed setup instruc
 ## License
 
 [MIT LICENSE](LICENSE)
-
----
-
-![Star History Chart](https://api.star-history.com/svg?repos=opencut-app/opencut&type=Date)
