@@ -8,7 +8,7 @@ import { join } from "node:path";
 const app = join(import.meta.dirname, "..", "src", "app");
 const stash = join(import.meta.dirname, "..", ".static-stash");
 const moved = [];
-// blog/changelog detail pages have no content in this fork (empty
+// blog detail pages have no content in this fork (empty
 // generateStaticParams is not allowed with "export").
 const aside = [
 	"api",
@@ -16,7 +16,6 @@ const aside = [
 	"sitemap.ts",
 	"robots.ts",
 	"blog/[slug]",
-	"changelog/[version]",
 ];
 
 mkdirSync(stash, { recursive: true });
