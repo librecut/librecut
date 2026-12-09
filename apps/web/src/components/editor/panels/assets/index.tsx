@@ -10,6 +10,7 @@ import { SoundsView } from "@/sounds/components/assets-view";
 import { StickersView } from "@/stickers/components/assets-view";
 import { TextView } from "@/text/components/assets-view";
 import { TransitionsView } from "@/transitions/components/assets-view";
+import { AnimationView } from "@/animation/components/assets-view";
 import { AdjustmentView, EffectsView } from "@/effects/components/assets-view";
 
 export function AssetsPanel() {
@@ -22,6 +23,7 @@ export function AssetsPanel() {
 		stickers: <StickersView />,
 		effects: <EffectsView />,
 		transitions: <TransitionsView />,
+		animations: <AnimationView />,
 		captions: <Captions />,
 		adjustment: <AdjustmentView />,
 		settings: <SettingsView />,

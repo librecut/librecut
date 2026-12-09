@@ -12,6 +12,7 @@ import {
 	Settings01Icon,
 	SlidersHorizontalIcon,
 	ColorsIcon,
+	PlayCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
@@ -22,6 +23,7 @@ export const TAB_KEYS = [
 	"stickers",
 	"effects",
 	"transitions",
+	"animations",
 	"captions",
 	"adjustment",
 	"settings",
@@ -59,6 +61,10 @@ export const tabs = {
 	transitions: {
 		icon: createHugeiconsIcon({ icon: ArrowRightDoubleIcon }),
 		label: "Transitions",
+	},
+	animations: {
+		icon: createHugeiconsIcon({ icon: PlayCircleIcon }),
+		label: "Animations",
 	},
 	captions: {
 		icon: createHugeiconsIcon({ icon: ClosedCaptionIcon }),
