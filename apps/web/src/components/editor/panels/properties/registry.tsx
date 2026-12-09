@@ -40,7 +40,7 @@ const TRANSFORM_PARAM_KEYS = [
 
 const TRANSITION_PARAM_KEYS = ["transition.type", "transition.duration"] as const;
 const BLENDING_PARAM_KEYS = ["opacity", "blendMode"] as const;
-const AUDIO_PARAM_KEYS = ["volume", "muted"] as const;
+const AUDIO_PARAM_KEYS = ["volume", "muted", "fadeIn", "fadeOut"] as const;
 const TEXT_PARAM_KEYS = [
 	"content",
 	"fontFamily",

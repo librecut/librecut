@@ -165,6 +165,17 @@ export function resolveAudioFadesByElement({
 		return entry;
 	};
 
+	// Per-clip "Fade in / Fade out" settings (audio clips and video source audio).
+	for (const track of [...tracks.overlay, tracks.main, ...tracks.audio]) {
+		for (const element of track.elements) {
+			const params = element.params as Record<string, unknown>;
+			const fadeIn = Number(params.fadeIn);
+			const fadeOut = Number(params.fadeOut);
+			if (fadeIn > 0) get(element.id).inSeconds = fadeIn;
+			if (fadeOut > 0) get(element.id).outSeconds = fadeOut;
+		}
+	}
+
 	for (const track of [...tracks.overlay, tracks.main]) {
 		const elements = track.elements
 			.filter((element) => !("hidden" in element && element.hidden))
@@ -180,8 +191,10 @@ export function resolveAudioFadesByElement({
 			const next = elements[index + 1];
 			if (!transition || !next) continue;
 			const half = transition.duration / 2 / TICKS_PER_SECOND;
-			get(element.id).outSeconds = half;
-			get(next.id).inSeconds = half;
+			const out = get(element.id);
+			const inn = get(next.id);
+			out.outSeconds = Math.max(out.outSeconds, half);
+			inn.inSeconds = Math.max(inn.inSeconds, half);
 		}
 	}
 	return fades;
