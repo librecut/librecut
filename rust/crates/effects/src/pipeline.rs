@@ -11,6 +11,10 @@ const GAUSSIAN_BLUR_SHADER_ID: &str = "gaussian-blur";
 const GAUSSIAN_BLUR_SHADER_SOURCE: &str = include_str!("shaders/gaussian_blur.wgsl");
 const COLOR_GRADE_SHADER_ID: &str = "color-grade";
 const COLOR_GRADE_SHADER_SOURCE: &str = include_str!("shaders/color_grade.wgsl");
+const CHROMA_KEY_SHADER_ID: &str = "chroma-key";
+const CHROMA_KEY_SHADER_SOURCE: &str = include_str!("shaders/chroma_key.wgsl");
+const STYLIZE_SHADER_ID: &str = "stylize";
+const STYLIZE_SHADER_SOURCE: &str = include_str!("shaders/stylize.wgsl");
 
 pub struct ApplyEffectsOptions<'a> {
     pub source: &'a wgpu::Texture,
@@ -144,6 +148,14 @@ impl EffectPipeline {
             (
                 COLOR_GRADE_SHADER_ID.to_string(),
                 build_pipeline("effects-color-grade", COLOR_GRADE_SHADER_SOURCE),
+            ),
+            (
+                CHROMA_KEY_SHADER_ID.to_string(),
+                build_pipeline("effects-chroma-key", CHROMA_KEY_SHADER_SOURCE),
+            ),
+            (
+                STYLIZE_SHADER_ID.to_string(),
+                build_pipeline("effects-stylize", STYLIZE_SHADER_SOURCE),
             ),
         ]);
 
@@ -292,6 +304,23 @@ fn pack_effect_uniforms(
             basic: read_vec4_uniform(pass, "u_basic")?,
             tone: read_vec4_uniform(pass, "u_tone")?,
             finish: read_vec4_uniform(pass, "u_finish")?,
+        });
+    }
+
+    if shader == CHROMA_KEY_SHADER_ID || shader == STYLIZE_SHADER_ID {
+        reject_unknown_uniforms(pass, &["u_basic", "u_tone"])?;
+        let tone = if pass.uniforms.contains_key("u_tone") {
+            read_vec4_uniform(pass, "u_tone")?
+        } else {
+            [0.0; 4]
+        };
+        return Ok(EffectUniformBuffer {
+            resolution,
+            direction: [0.0, 0.0],
+            scalars: [0.0; 4],
+            basic: read_vec4_uniform(pass, "u_basic")?,
+            tone,
+            finish: [0.0; 4],
         });
     }
 
