@@ -3,18 +3,10 @@
 import { toast } from "sonner";
 import { PanelView } from "@/components/editor/panels/assets/views/base-panel";
 import { useEditor } from "@/editor/use-editor";
-import { TICKS_PER_SECOND, mediaTimeFromSeconds } from "@/wasm";
+import { applyAnimationPreset } from "../apply";
 import { ANIMATION_PRESETS, type AnimationPreset } from "../presets";
 
 const GROUPS: AnimationPreset["group"][] = ["In", "Out", "Loop"];
-const NEUTRAL: Record<string, number> = {
-	opacity: 1,
-	"transform.scaleX": 1,
-	"transform.scaleY": 1,
-	"transform.positionX": 0,
-	"transform.positionY": 0,
-	"transform.rotate": 0,
-};
 
 export function AnimationView() {
 	const editor = useEditor();
@@ -28,25 +20,7 @@ export function AnimationView() {
 			toast.error("Select a clip, text or sticker on the timeline first");
 			return;
 		}
-		const keyframes = targets.flatMap(({ track, element }) => {
-			const durationSeconds = Number(element.duration) / TICKS_PER_SECOND;
-			return preset.keys.map((key) => {
-				const raw = (element.params as Record<string, unknown>)[key.path];
-				const base = typeof raw === "number" ? raw : NEUTRAL[key.path];
-				const value =
-					key.mode === "set" ? key.value : key.mode === "add" ? base + key.value : base * key.value;
-				const seconds = key.fromEnd ? durationSeconds - key.at : key.at;
-				return {
-					trackId: track.id,
-					elementId: element.id,
-					propertyPath: key.path,
-					time: mediaTimeFromSeconds({ seconds: Math.max(0, seconds) }),
-					value,
-					interpolation: "linear" as const,
-				};
-			});
-		});
-		editor.timeline.upsertKeyframes({ keyframes });
+		applyAnimationPreset({ editor, preset, refs: selected });
 		toast.success(`${preset.label} applied`);
 	};
 
