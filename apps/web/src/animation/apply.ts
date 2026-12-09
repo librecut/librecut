@@ -18,7 +18,7 @@ export function applyAnimationPreset({
 	refs,
 }: {
 	editor: EditorCore;
-	preset: AnimationPreset;
+	preset: Pick<AnimationPreset, "keys">;
 	refs: { trackId: string; elementId: string }[];
 }): number {
 	const canvas = editor.project.getActive()?.settings.canvasSize;

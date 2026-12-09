@@ -1,29 +1,46 @@
+import type { PresetKey } from "@/animation/presets";
+
+type Params = Record<string, string | number | boolean>;
+/** A preset id from the Animations tab, or custom keys (offsets authored for a 1920x1080 canvas). */
+export type TemplateAnimation = string | { keys: PresetKey[] };
+
+interface Placed {
+	/** Position as a fraction of the canvas: x of its width, y of its height (0 = centre). */
+	x?: number;
+	y?: number;
+	/** Seconds after the template's start. */
+	at?: number;
+	duration: number;
+	animations?: TemplateAnimation[];
+}
+
 export type TemplateItem =
-	| {
+	| (Placed & {
 			kind: "text";
 			name: string;
 			content: string;
-			params: Record<string, string | number | boolean>;
-			/** Position as a fraction of the canvas: x of its width, y of its height (0 = centre). */
-			x?: number;
-			y?: number;
-			/** Seconds after the template's start. */
-			at?: number;
-			duration: number;
-			animations?: string[];
-	  }
-	| {
+			params: Params;
+	  })
+	| (Placed & {
+			kind: "graphic";
+			name: string;
+			definitionId: "rectangle" | "ellipse";
+			params: Params;
+			/** Size as a fraction of the canvas width / height. */
+			w: number;
+			h: number;
+	  })
+	| (Placed & {
 			kind: "effect";
 			effectType: string;
-			params?: Record<string, string | number | boolean>;
-			at?: number;
-			duration: number;
-	  };
+			params?: Params;
+	  });
 
 export interface Template {
 	id: string;
 	label: string;
 	description: string;
+	group: "Designs" | "Looks";
 	/** CSS background for the card. */
 	swatch: string;
 	items: TemplateItem[];
@@ -35,40 +52,98 @@ const box = (color: string, radius = 6) => ({
 	"background.cornerRadius": radius,
 });
 
+const k = (
+	path: PresetKey["path"],
+	at: number,
+	mode: PresetKey["mode"],
+	value: number,
+	fromEnd = false,
+): PresetKey => ({ path, at, mode, value, fromEnd });
+
+const fadeIn = (end = 0.6): TemplateAnimation => ({
+	keys: [k("opacity", 0, "set", 0), k("opacity", end, "mul", 1)],
+});
+const fadeOut = (len = 0.5): TemplateAnimation => ({
+	keys: [k("opacity", len, "mul", 1, true), k("opacity", 0, "set", 0, true)],
+});
+const slideX = (from: number, len = 0.6): TemplateAnimation => ({
+	keys: [k("transform.positionX", 0, "add", from), k("transform.positionX", len, "add", 0)],
+});
+const slideOutX = (to: number, len = 0.5): TemplateAnimation => ({
+	keys: [k("transform.positionX", len, "add", 0, true), k("transform.positionX", 0, "add", to, true)],
+});
+const slideY = (from: number, len = 0.6): TemplateAnimation => ({
+	keys: [k("transform.positionY", 0, "add", from), k("transform.positionY", len, "add", 0)],
+});
+const slideOutY = (to: number, len = 0.5): TemplateAnimation => ({
+	keys: [k("transform.positionY", len, "add", 0, true), k("transform.positionY", 0, "add", to, true)],
+});
+const growX = (len = 0.8): TemplateAnimation => ({
+	keys: [k("transform.scaleX", 0, "mul", 0), k("transform.scaleX", len, "mul", 1)],
+});
+const slowZoom = (to = 1.08): TemplateAnimation => ({
+	keys: [
+		k("transform.scaleX", 0, "mul", 1),
+		k("transform.scaleY", 0, "mul", 1),
+		k("transform.scaleX", 0, "mul", to, true),
+		k("transform.scaleY", 0, "mul", to, true),
+	],
+});
+
+const GOLD = "#d9b46b";
+const CYAN = "#22d3ee";
+const PINK = "#ff2d95";
+
 export const TEMPLATES: Template[] = [
 	{
-		id: "title-card",
-		label: "Title card",
-		description: "Big title with a subtitle that slides up",
-		swatch: "linear-gradient(135deg,#1e293b,#0f172a)",
+		id: "cinematic-title",
+		label: "Cinematic title",
+		description: "Letterbox bars, film grade, serif title with a slow zoom",
+		group: "Designs",
+		swatch: `linear-gradient(180deg,#000 0 14%,#2a3a3a 14% 86%,#000 86%)`,
 		items: [
-			{ kind: "text", name: "Title", content: "Your title", duration: 4, animations: ["pop-in", "fade-out"], y: -0.08, params: { fontSize: 12, fontWeight: "bold" } },
-			{ kind: "text", name: "Subtitle", content: "A short subtitle goes here", at: 0.4, duration: 3.6, animations: ["slide-up-in", "fade-out"], y: 0.1, params: { fontSize: 5, color: "#cbd5e1", letterSpacing: 2 } },
+			{ kind: "effect", effectType: "filter-cinematic", duration: 6 },
+			{ kind: "graphic", name: "Letterbox top", definitionId: "rectangle", w: 1.04, h: 0.13, y: -0.435, duration: 6, params: { fill: "#000000" }, animations: [slideY(-140, 0.7), slideOutY(-140, 0.6)] },
+			{ kind: "graphic", name: "Letterbox bottom", definitionId: "rectangle", w: 1.04, h: 0.13, y: 0.435, duration: 6, params: { fill: "#000000" }, animations: [slideY(140, 0.7), slideOutY(140, 0.6)] },
+			{ kind: "text", name: "Kicker", content: "A LIBRECUT FILM", y: -0.12, at: 0.9, duration: 5.1, params: { fontSize: 2.6, letterSpacing: 22, color: GOLD, fontFamily: "Georgia" }, animations: [fadeIn(1), fadeOut(0.5)] },
+			{ kind: "text", name: "Title", content: "THE LONG ROAD", y: -0.01, at: 0.5, duration: 5.5, params: { fontSize: 9, letterSpacing: 28, color: "#f5efe6", fontFamily: "Georgia" }, animations: [fadeIn(1.4), slowZoom(1.08), fadeOut(0.6)] },
+			{ kind: "graphic", name: "Rule", definitionId: "rectangle", w: 0.16, h: 0.004, y: 0.1, at: 1.3, duration: 4.7, params: { fill: GOLD }, animations: [growX(0.9), fadeOut(0.5)] },
+			{ kind: "text", name: "Subtitle", content: "Chapter One", y: 0.17, at: 1.8, duration: 4.2, params: { fontSize: 3.4, fontStyle: "italic", color: "#cfc6b4", fontFamily: "Georgia", letterSpacing: 6 }, animations: [fadeIn(1), fadeOut(0.5)] },
 		],
 	},
 	{
-		id: "lower-third",
-		label: "Lower third",
-		description: "Name and role bar that slides in from the left",
-		swatch: "linear-gradient(135deg,#1d4ed8,#0b1220)",
+		id: "modern-lower-third",
+		label: "Modern lower third",
+		description: "Dark panel with a cyan accent that slides in with name and role",
+		group: "Designs",
+		swatch: `linear-gradient(135deg,#0b1220,#1e293b)`,
 		items: [
-			{ kind: "text", name: "Name", content: "Your Name", duration: 5, animations: ["slide-left-in", "slide-left-out"], x: -0.25, y: 0.3, params: { fontSize: 5.5, fontWeight: "bold", ...box("#2563eb", 4) } },
-			{ kind: "text", name: "Role", content: "Role or location", at: 0.2, duration: 4.8, animations: ["slide-left-in", "slide-left-out"], x: -0.25, y: 0.4, params: { fontSize: 3.5, ...box("#111827", 4) } },
+			{ kind: "graphic", name: "Panel", definitionId: "rectangle", w: 0.36, h: 0.11, x: -0.26, y: 0.34, duration: 5, params: { fill: "#0b1220e8" }, animations: [slideX(-420, 0.6), fadeIn(0.4), slideOutX(-420, 0.5)] },
+			{ kind: "graphic", name: "Accent", definitionId: "rectangle", w: 0.007, h: 0.11, x: -0.437, y: 0.34, duration: 5, params: { fill: CYAN }, animations: [slideX(-420, 0.6), slideOutX(-420, 0.5)] },
+			{ kind: "text", name: "Name", content: "Your Name", x: -0.415, y: 0.32, at: 0.25, duration: 4.75, params: { fontSize: 4.6, fontWeight: "bold", color: "#ffffff", textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
+			{ kind: "text", name: "Role", content: "ROLE  ·  LOCATION", x: -0.415, y: 0.365, at: 0.4, duration: 4.6, params: { fontSize: 2.3, letterSpacing: 9, color: CYAN, textAlign: "left" }, animations: [slideX(-90, 0.6), fadeIn(0.5), fadeOut(0.4)] },
 		],
 	},
 	{
-		id: "subscribe",
-		label: "Subscribe",
-		description: "Bold call-out button that pops in",
-		swatch: "linear-gradient(135deg,#dc2626,#7f1d1d)",
+		id: "bold-opener",
+		label: "Bold opener",
+		description: "Flash, glitch and RGB split on a heavy title with an episode tag",
+		group: "Designs",
+		swatch: `linear-gradient(135deg,#111,#3b0a2a 60%,${PINK})`,
 		items: [
-			{ kind: "text", name: "Subscribe", content: "SUBSCRIBE", duration: 3, animations: ["pop-in", "fade-out"], y: 0.33, params: { fontSize: 6, fontWeight: "bold", color: "#ffffff", ...box("#dc2626", 10) } },
+			{ kind: "graphic", name: "Flash", definitionId: "rectangle", w: 1.1, h: 1.1, duration: 0.4, params: { fill: "#ffffff" }, animations: [{ keys: [k("opacity", 0, "set", 0.95), k("opacity", 0.35, "set", 0)] }] },
+			{ kind: "graphic", name: "Underline", definitionId: "rectangle", w: 0.42, h: 0.014, y: 0.1, at: 0.4, duration: 3.6, params: { fill: PINK }, animations: [growX(0.5), fadeOut(0.4)] },
+			{ kind: "text", name: "Title", content: "NEW EPISODE", y: -0.04, at: 0.1, duration: 3.9, params: { fontSize: 14, fontWeight: "bold", letterSpacing: 12, color: "#ffffff" }, animations: ["pop-in", fadeOut(0.4)] },
+			{ kind: "text", name: "Tag", content: "EPISODE 01", y: 0.22, at: 0.6, duration: 3.4, params: { fontSize: 3.8, fontWeight: "bold", letterSpacing: 9, color: "#ffffff", ...box(PINK, 4) }, animations: ["slide-up-in", fadeOut(0.4)] },
+			{ kind: "effect", effectType: "glitch", params: { amount: 75 }, duration: 0.6 },
+			{ kind: "effect", effectType: "rgb-split", params: { amount: 30 }, duration: 4 },
 		],
 	},
 	{
-		id: "cinematic",
-		label: "Cinematic",
-		description: "Film colour grade with a soft vignette",
+		id: "cinematic-grade",
+		label: "Cinematic grade",
+		description: "Film colour grade",
+		group: "Looks",
 		swatch: "linear-gradient(135deg,#0f766e,#78350f)",
 		items: [
 			{ kind: "effect", effectType: "filter-cinematic", duration: 8 },
@@ -79,6 +154,7 @@ export const TEMPLATES: Template[] = [
 		id: "vlog",
 		label: "Vlog look",
 		description: "Warm, punchy and a little sharper",
+		group: "Looks",
 		swatch: "linear-gradient(135deg,#f59e0b,#ea580c)",
 		items: [
 			{ kind: "effect", effectType: "filter-warm", duration: 8 },
@@ -89,6 +165,7 @@ export const TEMPLATES: Template[] = [
 		id: "retro-vhs",
 		label: "Retro VHS",
 		description: "Faded colours, colour fringing and film grain",
+		group: "Looks",
 		swatch: "linear-gradient(135deg,#7c3aed,#be185d)",
 		items: [
 			{ kind: "effect", effectType: "filter-vintage", duration: 8 },

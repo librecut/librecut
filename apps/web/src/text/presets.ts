@@ -28,7 +28,7 @@ export const TEXT_PRESETS: TextPreset[] = [
 		id: "subtitle",
 		label: "Subtitle",
 		content: "Subtitle here",
-		params: { fontSize: 16, color: "#e5e5e5", letterSpacing: 2 },
+		params: { fontSize: 16, color: "#e5e5e5", letterSpacing: 6 },
 		previewStyle: { fontSize: "11px", color: "#e5e5e5", letterSpacing: "2px" },
 	},
 	{
@@ -49,14 +49,14 @@ export const TEXT_PRESETS: TextPreset[] = [
 		id: "neon-pink",
 		label: "Neon pink",
 		content: "NEON",
-		params: { fontSize: 26, fontWeight: "bold", color: "#ff4fd8", letterSpacing: 4 },
+		params: { fontSize: 26, fontWeight: "bold", color: "#ff4fd8", letterSpacing: 12 },
 		previewStyle: { fontSize: "16px", fontWeight: "700", color: "#ff4fd8", letterSpacing: "3px", textShadow: "0 0 8px #ff4fd8" },
 	},
 	{
 		id: "cyan",
 		label: "Cyan pop",
 		content: "POP",
-		params: { fontSize: 26, fontWeight: "bold", color: "#22d3ee", letterSpacing: 2 },
+		params: { fontSize: 26, fontWeight: "bold", color: "#22d3ee", letterSpacing: 6 },
 		previewStyle: { fontSize: "16px", fontWeight: "700", color: "#22d3ee", textShadow: "0 0 8px #22d3ee" },
 	},
 	{

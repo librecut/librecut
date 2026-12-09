@@ -5,6 +5,7 @@ import { DEFAULTS } from "@/timeline/defaults";
 import { buildTextElement } from "@/timeline/element-utils";
 import type { MediaTime } from "@/wasm";
 import { TEXT_PRESETS } from "../presets";
+import { resolveTextPlacement } from "../placement";
 
 export function TextView() {
 	const editor = useEditor();
@@ -24,14 +25,10 @@ export function TextView() {
 		x?: number;
 		y?: number;
 	}) => {
-		const canvas = editor.project.getActive()?.settings.canvasSize;
-		const placement: Record<string, number> =
-			canvas && (x !== undefined || y !== undefined)
-				? {
-						"transform.positionX": (x ?? 0) * canvas.width,
-						"transform.positionY": (y ?? 0) * canvas.height,
-					}
-				: {};
+		const canvas = editor.project.getActive()?.settings.canvasSize ?? {
+			width: 1920,
+			height: 1080,
+		};
 		const activeScene = editor.scenes.getActiveScene();
 		if (!activeScene) return;
 
@@ -39,7 +36,11 @@ export function TextView() {
 			raw: {
 				...DEFAULTS.text.element,
 				name,
-				params: { ...DEFAULTS.text.element.params, ...params, ...placement, content },
+				params: {
+					...DEFAULTS.text.element.params,
+					...resolveTextPlacement({ params, x, y, canvas }),
+					content,
+				},
 			},
 			startTime: currentTime,
 		});
