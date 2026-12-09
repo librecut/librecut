@@ -15,6 +15,10 @@ export function TemplatesView() {
 
 	const insert = (template: Template) => {
 		const start = Number(editor.playback.getCurrentTime());
+		const canvas = editor.project.getActive()?.settings.canvasSize ?? {
+			width: 1920,
+			height: 1080,
+		};
 		for (const item of template.items) {
 			const startTime = mediaTime({
 				ticks: Math.round(start + (item.at ?? 0) * TICKS_PER_SECOND),
@@ -26,7 +30,13 @@ export function TemplatesView() {
 						...DEFAULTS.text.element,
 						name: item.name,
 						duration,
-						params: { ...DEFAULTS.text.element.params, ...item.params, content: item.content },
+						params: {
+							...DEFAULTS.text.element.params,
+							...item.params,
+							"transform.positionX": (item.x ?? 0) * canvas.width,
+							"transform.positionY": (item.y ?? 0) * canvas.height,
+							content: item.content,
+						},
 					},
 					startTime,
 				});

@@ -14,12 +14,24 @@ export function TextView() {
 		content,
 		name,
 		params,
+		x,
+		y,
 	}: {
 		currentTime: MediaTime;
 		content: string;
 		name: string;
 		params: Record<string, string | number | boolean>;
+		x?: number;
+		y?: number;
 	}) => {
+		const canvas = editor.project.getActive()?.settings.canvasSize;
+		const placement: Record<string, number> =
+			canvas && (x !== undefined || y !== undefined)
+				? {
+						"transform.positionX": (x ?? 0) * canvas.width,
+						"transform.positionY": (y ?? 0) * canvas.height,
+					}
+				: {};
 		const activeScene = editor.scenes.getActiveScene();
 		if (!activeScene) return;
 
@@ -27,7 +39,7 @@ export function TextView() {
 			raw: {
 				...DEFAULTS.text.element,
 				name,
-				params: { ...DEFAULTS.text.element.params, ...params, content },
+				params: { ...DEFAULTS.text.element.params, ...params, ...placement, content },
 			},
 			startTime: currentTime,
 		});
@@ -90,6 +102,8 @@ export function TextView() {
 								content: preset.content,
 								name: preset.label,
 								params: preset.params,
+								x: preset.x,
+								y: preset.y,
 							})
 						}
 						shouldShowLabel={false}

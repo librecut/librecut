@@ -3,6 +3,9 @@ export interface TextPreset {
 	label: string;
 	content: string;
 	params: Record<string, string | number | boolean>;
+	/** Position as a fraction of the canvas (0 = centre). */
+	x?: number;
+	y?: number;
 	/** CSS for the small preview tile. */
 	previewStyle: Record<string, string>;
 }
@@ -74,13 +77,12 @@ export const TEXT_PRESETS: TextPreset[] = [
 		id: "lower-third",
 		label: "Lower third",
 		content: "Name Surname",
+		x: -0.25,
+		y: 0.3,
 		params: {
-			fontSize: 14,
+			fontSize: 5.5,
 			fontWeight: "bold",
 			color: "#ffffff",
-			textAlign: "left",
-			"transform.positionX": -300,
-			"transform.positionY": 280,
 			...bg("#2563eb", 4),
 		},
 		previewStyle: { fontSize: "11px", fontWeight: "700", color: "#fff", background: "#2563eb", padding: "2px 8px" },

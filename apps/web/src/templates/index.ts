@@ -4,6 +4,9 @@ export type TemplateItem =
 			name: string;
 			content: string;
 			params: Record<string, string | number | boolean>;
+			/** Position as a fraction of the canvas: x of its width, y of its height (0 = centre). */
+			x?: number;
+			y?: number;
 			/** Seconds after the template's start. */
 			at?: number;
 			duration: number;
@@ -39,8 +42,8 @@ export const TEMPLATES: Template[] = [
 		description: "Big title with a subtitle that slides up",
 		swatch: "linear-gradient(135deg,#1e293b,#0f172a)",
 		items: [
-			{ kind: "text", name: "Title", content: "Your title", duration: 4, animations: ["pop-in", "fade-out"], params: { fontSize: 34, fontWeight: "bold", "transform.positionY": -20 } },
-			{ kind: "text", name: "Subtitle", content: "A short subtitle goes here", at: 0.4, duration: 3.6, animations: ["slide-up-in", "fade-out"], params: { fontSize: 14, color: "#cbd5e1", letterSpacing: 2, "transform.positionY": 70 } },
+			{ kind: "text", name: "Title", content: "Your title", duration: 4, animations: ["pop-in", "fade-out"], y: -0.08, params: { fontSize: 12, fontWeight: "bold" } },
+			{ kind: "text", name: "Subtitle", content: "A short subtitle goes here", at: 0.4, duration: 3.6, animations: ["slide-up-in", "fade-out"], y: 0.1, params: { fontSize: 5, color: "#cbd5e1", letterSpacing: 2 } },
 		],
 	},
 	{
@@ -49,8 +52,8 @@ export const TEMPLATES: Template[] = [
 		description: "Name and role bar that slides in from the left",
 		swatch: "linear-gradient(135deg,#1d4ed8,#0b1220)",
 		items: [
-			{ kind: "text", name: "Name", content: "Your Name", duration: 5, animations: ["slide-left-in", "slide-left-out"], params: { fontSize: 14, fontWeight: "bold", textAlign: "left", "transform.positionX": -300, "transform.positionY": 330, ...box("#2563eb", 4) } },
-			{ kind: "text", name: "Role", content: "Role or location", at: 0.2, duration: 4.8, animations: ["slide-left-in", "slide-left-out"], params: { fontSize: 10, textAlign: "left", "transform.positionX": -300, "transform.positionY": 385, ...box("#111827", 4) } },
+			{ kind: "text", name: "Name", content: "Your Name", duration: 5, animations: ["slide-left-in", "slide-left-out"], x: -0.25, y: 0.3, params: { fontSize: 5.5, fontWeight: "bold", ...box("#2563eb", 4) } },
+			{ kind: "text", name: "Role", content: "Role or location", at: 0.2, duration: 4.8, animations: ["slide-left-in", "slide-left-out"], x: -0.25, y: 0.4, params: { fontSize: 3.5, ...box("#111827", 4) } },
 		],
 	},
 	{
@@ -59,7 +62,7 @@ export const TEMPLATES: Template[] = [
 		description: "Bold call-out button that pops in",
 		swatch: "linear-gradient(135deg,#dc2626,#7f1d1d)",
 		items: [
-			{ kind: "text", name: "Subscribe", content: "SUBSCRIBE", duration: 3, animations: ["pop-in", "fade-out"], params: { fontSize: 18, fontWeight: "bold", color: "#ffffff", "transform.positionY": 300, ...box("#dc2626", 10) } },
+			{ kind: "text", name: "Subscribe", content: "SUBSCRIBE", duration: 3, animations: ["pop-in", "fade-out"], y: 0.33, params: { fontSize: 6, fontWeight: "bold", color: "#ffffff", ...box("#dc2626", 10) } },
 		],
 	},
 	{
