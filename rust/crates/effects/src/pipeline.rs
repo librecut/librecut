@@ -9,6 +9,8 @@ use crate::{EffectPass, UniformValue};
 
 const GAUSSIAN_BLUR_SHADER_ID: &str = "gaussian-blur";
 const GAUSSIAN_BLUR_SHADER_SOURCE: &str = include_str!("shaders/gaussian_blur.wgsl");
+const COLOR_GRADE_SHADER_ID: &str = "color-grade";
+const COLOR_GRADE_SHADER_SOURCE: &str = include_str!("shaders/color_grade.wgsl");
 
 pub struct ApplyEffectsOptions<'a> {
     pub source: &'a wgpu::Texture,
@@ -50,6 +52,9 @@ struct EffectUniformBuffer {
     resolution: [f32; 2],
     direction: [f32; 2],
     scalars: [f32; 4],
+    basic: [f32; 4],
+    tone: [f32; 4],
+    finish: [f32; 4],
 }
 
 impl EffectPipeline {
@@ -77,13 +82,6 @@ impl EffectPipeline {
                     label: Some("effects-fullscreen-shader"),
                     source: wgpu::ShaderSource::Wgsl(FULLSCREEN_SHADER_SOURCE.into()),
                 });
-        let gaussian_blur_shader_module =
-            context
-                .device()
-                .create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("effects-gaussian-blur-shader"),
-                    source: wgpu::ShaderSource::Wgsl(GAUSSIAN_BLUR_SHADER_SOURCE.into()),
-                });
         let pipeline_layout =
             context
                 .device()
@@ -95,11 +93,17 @@ impl EffectPipeline {
                     ],
                     immediate_size: 0,
                 });
-        let gaussian_blur_pipeline =
+        let build_pipeline = |label: &str, source: &str| {
+            let module = context
+                .device()
+                .create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label: Some(label),
+                    source: wgpu::ShaderSource::Wgsl(source.into()),
+                });
             context
                 .device()
                 .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                    label: Some("effects-gaussian-blur-pipeline"),
+                    label: Some(label),
                     layout: Some(&pipeline_layout),
                     vertex: wgpu::VertexState {
                         module: &vertex_shader_module,
@@ -116,7 +120,7 @@ impl EffectPipeline {
                         compilation_options: wgpu::PipelineCompilationOptions::default(),
                     },
                     fragment: Some(wgpu::FragmentState {
-                        module: &gaussian_blur_shader_module,
+                        module: &module,
                         entry_point: Some("fragment_main"),
                         targets: &[Some(wgpu::ColorTargetState {
                             format: context.texture_format(),
@@ -130,9 +134,18 @@ impl EffectPipeline {
                     multisample: wgpu::MultisampleState::default(),
                     multiview_mask: None,
                     cache: None,
-                });
-        let pipelines =
-            HashMap::from([(GAUSSIAN_BLUR_SHADER_ID.to_string(), gaussian_blur_pipeline)]);
+                })
+        };
+        let pipelines = HashMap::from([
+            (
+                GAUSSIAN_BLUR_SHADER_ID.to_string(),
+                build_pipeline("effects-gaussian-blur", GAUSSIAN_BLUR_SHADER_SOURCE),
+            ),
+            (
+                COLOR_GRADE_SHADER_ID.to_string(),
+                build_pipeline("effects-color-grade", COLOR_GRADE_SHADER_SOURCE),
+            ),
+        ]);
 
         Self {
             uniform_bind_group_layout,
@@ -268,25 +281,65 @@ fn pack_effect_uniforms(
     height: u32,
 ) -> Result<EffectUniformBuffer, EffectsError> {
     let shader = pass.shader.as_str();
-    let sigma = read_number_uniform(pass, "u_sigma")?;
-    let step = read_number_uniform(pass, "u_step")?;
-    let direction = read_vec2_uniform(pass, "u_direction")?;
+    let resolution = [width as f32, height as f32];
 
-    for uniform in pass.uniforms.keys() {
-        if uniform == "u_sigma" || uniform == "u_step" || uniform == "u_direction" {
-            continue;
-        }
-        return Err(EffectsError::UnsupportedUniform {
-            shader: shader.to_string(),
-            uniform: uniform.clone(),
+    if shader == COLOR_GRADE_SHADER_ID {
+        reject_unknown_uniforms(pass, &["u_basic", "u_tone", "u_finish"])?;
+        return Ok(EffectUniformBuffer {
+            resolution,
+            direction: [0.0, 0.0],
+            scalars: [0.0; 4],
+            basic: read_vec4_uniform(pass, "u_basic")?,
+            tone: read_vec4_uniform(pass, "u_tone")?,
+            finish: read_vec4_uniform(pass, "u_finish")?,
         });
     }
 
+    let sigma = read_number_uniform(pass, "u_sigma")?;
+    let step = read_number_uniform(pass, "u_step")?;
+    let direction = read_vec2_uniform(pass, "u_direction")?;
+    reject_unknown_uniforms(pass, &["u_sigma", "u_step", "u_direction"])?;
+
     Ok(EffectUniformBuffer {
-        resolution: [width as f32, height as f32],
+        resolution,
         direction,
         scalars: [sigma, step, 0.0, 0.0],
+        basic: [0.0; 4],
+        tone: [0.0; 4],
+        finish: [0.0; 4],
     })
+}
+
+fn reject_unknown_uniforms(pass: &EffectPass, allowed: &[&str]) -> Result<(), EffectsError> {
+    for uniform in pass.uniforms.keys() {
+        if allowed.contains(&uniform.as_str()) {
+            continue;
+        }
+        return Err(EffectsError::UnsupportedUniform {
+            shader: pass.shader.clone(),
+            uniform: uniform.clone(),
+        });
+    }
+    Ok(())
+}
+
+fn read_vec4_uniform(pass: &EffectPass, uniform: &str) -> Result<[f32; 4], EffectsError> {
+    let Some(value) = pass.uniforms.get(uniform) else {
+        return Err(EffectsError::MissingUniform {
+            shader: pass.shader.clone(),
+            uniform: uniform.to_string(),
+        });
+    };
+    match value {
+        UniformValue::Vector(values) if values.len() == 4 => {
+            Ok([values[0], values[1], values[2], values[3]])
+        }
+        _ => Err(EffectsError::InvalidVectorUniform {
+            shader: pass.shader.clone(),
+            uniform: uniform.to_string(),
+            expected_length: 4,
+        }),
+    }
 }
 
 fn read_number_uniform(pass: &EffectPass, uniform: &str) -> Result<f32, EffectsError> {

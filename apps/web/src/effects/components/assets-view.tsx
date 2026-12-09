@@ -9,12 +9,46 @@ import { useEditor } from "@/editor/use-editor";
 import { buildEffectElement } from "@/timeline/element-utils";
 import type { EffectDefinition } from "@/effects/types";
 
+const FILTER_PREFIX = "filter-";
+const ADJUST_TYPE = "color-adjust";
+
 export function EffectsView() {
-	const effects = effectsRegistry.getAll();
+	const all = effectsRegistry.getAll();
+	const filters = all.filter((effect) => effect.type.startsWith(FILTER_PREFIX));
+	const effects = all.filter(
+		(effect) =>
+			!effect.type.startsWith(FILTER_PREFIX) && effect.type !== ADJUST_TYPE,
+	);
 
 	return (
 		<PanelView title="Effects">
-			<EffectsGrid effects={effects} />
+			<div className="flex flex-col gap-5">
+				<section className="flex flex-col gap-2">
+					<h3 className="text-muted-foreground text-xs font-medium">Filters</h3>
+					<EffectsGrid effects={filters} />
+				</section>
+				<section className="flex flex-col gap-2">
+					<h3 className="text-muted-foreground text-xs font-medium">Effects</h3>
+					<EffectsGrid effects={effects} />
+				</section>
+			</div>
+		</PanelView>
+	);
+}
+
+export function AdjustmentView() {
+	const adjust = effectsRegistry
+		.getAll()
+		.filter((effect) => effect.type === ADJUST_TYPE);
+
+	return (
+		<PanelView title="Adjustment">
+			<p className="text-muted-foreground mb-3 text-xs">
+				Add Adjust to the timeline, then select it to change brightness,
+				contrast, saturation, hue, temperature, tint, fade, sharpen, vignette
+				and grain. It colours every clip beneath it.
+			</p>
+			<EffectsGrid effects={adjust} />
 		</PanelView>
 	);
 }

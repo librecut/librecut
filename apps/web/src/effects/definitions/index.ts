@@ -1,7 +1,8 @@
 import { effectsRegistry } from "../registry";
 import { blurEffectDefinition } from "./blur";
+import { colorAdjustEffect, filterEffects } from "./color";
 
-const defaultEffects = [blurEffectDefinition];
+const defaultEffects = [blurEffectDefinition, colorAdjustEffect, ...filterEffects];
 
 export function registerDefaultEffects(): void {
 	for (const definition of defaultEffects) {
