@@ -56,9 +56,10 @@ export function TransitionMarkers({
 	const joins = useMemo(() => findTransitionJoins({ elements: sorted }), [sorted]);
 	const gaps = useMemo(() => findCloseableGaps({ elements: sorted }), [sorted]);
 
+	const [dropTarget, setDropTarget] = useState<string | null>(null);
+
 	if (joins.length === 0 && gaps.length === 0) return null;
 
-	const [dropTarget, setDropTarget] = useState<string | null>(null);
 
 	const dropTransition = ({
 		event,
