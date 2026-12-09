@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeftRightIcon } from "lucide-react";
 import {
 	DropdownMenu,
@@ -20,6 +20,10 @@ import {
 	isTransitionType,
 	TRANSITION_OPTIONS,
 } from "@/transitions";
+import {
+	isTransitionDrag,
+	readTransitionDrag,
+} from "@/transitions/drag";
 import { findCloseableGaps, findTransitionJoins } from "@/transitions/track";
 import { TICKS_PER_SECOND } from "@/wasm";
 import { cn } from "@/utils/ui";
@@ -54,6 +58,34 @@ export function TransitionMarkers({
 
 	if (joins.length === 0 && gaps.length === 0) return null;
 
+	const [dropTarget, setDropTarget] = useState<string | null>(null);
+
+	const dropTransition = ({
+		event,
+		from,
+	}: {
+		event: React.DragEvent;
+		from: (typeof joins)[number]["from"];
+	}) => {
+		event.preventDefault();
+		event.stopPropagation();
+		setDropTarget(null);
+		const type = readTransitionDrag({ event });
+		if (!type || !isTransitionType(type)) return;
+		if (from.type !== "video" && from.type !== "image") return;
+		editor.timeline.updateElements({
+			updates: [
+				{
+					trackId: track.id,
+					elementId: from.id,
+					patch: {
+						params: { ...from.params, "transition.type": type },
+					} as never,
+				},
+			],
+		});
+	};
+
 	const closeGap = (toId: string, gap: number) => {
 		const later = sorted.filter(
 			(element) =>
@@ -71,6 +103,29 @@ export function TransitionMarkers({
 
 	return (
 		<>
+			{joins.map(({ from, to }) => (
+				<div
+					key={`drop-${from.id}`}
+					onDragOver={(event) => {
+						if (!isTransitionDrag({ event })) return;
+						event.preventDefault();
+						event.stopPropagation();
+						setDropTarget(from.id);
+					}}
+					onDragLeave={() => setDropTarget(null)}
+					onDrop={(event) => dropTransition({ event, from })}
+					className={cn(
+						"pointer-events-none absolute top-0 h-full -translate-x-1/2 rounded-md border-2 border-transparent [body[data-transition-drag]_&]:pointer-events-auto [body[data-transition-drag]_&]:border-primary/50 [body[data-transition-drag]_&]:bg-primary/10",
+						dropTarget === from.id &&
+							"[body[data-transition-drag]_&]:bg-primary/40",
+					)}
+					style={{
+						left: timelineTimeToPixels({ time: to.startTime, zoomLevel }),
+						width: 56,
+						zIndex: TIMELINE_LAYERS.dragLine - 2,
+					}}
+				/>
+			))}
 			{gaps.map(({ from, to, gap }) => (
 				<DropdownMenu key={`gap-${from.id}`}>
 					<DropdownMenuTrigger asChild>

@@ -406,3 +406,23 @@ export function getExtendedRange({
 		end: clipEnd + getTransitionHalfWindow({ transition: transitionOut }),
 	};
 }
+
+/**
+ * Both clips' modifiers at progress `p` (0-1) of a transition, for drawing a
+ * small preview on a canvas of the given size.
+ */
+export function previewTransition({
+	type,
+	p,
+	canvas,
+}: {
+	type: TransitionType;
+	p: number;
+	canvas: CanvasSize;
+}): { incoming: TransitionModifier; outgoing: TransitionModifier } {
+	const transition: NodeTransition = { type, duration: 1 };
+	return {
+		incoming: resolveModifier({ transition, side: "incoming", p, canvas }),
+		outgoing: resolveModifier({ transition, side: "outgoing", p, canvas }),
+	};
+}
