@@ -78,3 +78,29 @@ export function findTransitionJoins({
 	}
 	return joins;
 }
+
+/**
+ * Cuts that almost touch: a video or image followed by another on the same
+ * track after a short gap (more than the adjacency tolerance, at most
+ * `maxSeconds`). `gap` is in ticks. `elements` must be sorted by start.
+ */
+export function findCloseableGaps({
+	elements,
+	maxSeconds = 2,
+}: {
+	elements: TrackElement[];
+	maxSeconds?: number;
+}): Array<{ from: TrackElement; to: TrackElement; gap: number }> {
+	const gaps: Array<{ from: TrackElement; to: TrackElement; gap: number }> = [];
+	for (let i = 0; i < elements.length - 1; i++) {
+		const from = elements[i];
+		const to = elements[i + 1];
+		if (from.type !== "video" && from.type !== "image") continue;
+		if (to.type !== "video" && to.type !== "image") continue;
+		const gap = to.startTime - (from.startTime + from.duration);
+		if (gap <= TRANSITION_ADJACENCY_TOLERANCE) continue;
+		if (gap > maxSeconds * TICKS_PER_SECOND) continue;
+		gaps.push({ from, to, gap });
+	}
+	return gaps;
+}

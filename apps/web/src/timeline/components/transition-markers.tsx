@@ -20,7 +20,8 @@ import {
 	isTransitionType,
 	TRANSITION_OPTIONS,
 } from "@/transitions";
-import { findTransitionJoins } from "@/transitions/track";
+import { findCloseableGaps, findTransitionJoins } from "@/transitions/track";
+import { TICKS_PER_SECOND } from "@/wasm";
 import { cn } from "@/utils/ui";
 import { TIMELINE_LAYERS } from "./layers";
 
@@ -36,22 +37,72 @@ export function TransitionMarkers({
 	zoomLevel: number;
 }) {
 	const editor = useEditor();
-	const joins = useMemo(() => {
-		const elements = track.elements
-			.filter((element) => !("hidden" in element && element.hidden))
-			.slice()
-			.sort((a, b) =>
-				a.startTime !== b.startTime
-					? a.startTime - b.startTime
-					: a.id.localeCompare(b.id),
-			);
-		return findTransitionJoins({ elements });
-	}, [track.elements]);
+	const sorted = useMemo(
+		() =>
+			track.elements
+				.filter((element) => !("hidden" in element && element.hidden))
+				.slice()
+				.sort((a, b) =>
+					a.startTime !== b.startTime
+						? a.startTime - b.startTime
+						: a.id.localeCompare(b.id),
+				),
+		[track.elements],
+	);
+	const joins = useMemo(() => findTransitionJoins({ elements: sorted }), [sorted]);
+	const gaps = useMemo(() => findCloseableGaps({ elements: sorted }), [sorted]);
 
-	if (joins.length === 0) return null;
+	if (joins.length === 0 && gaps.length === 0) return null;
+
+	const closeGap = (toId: string, gap: number) => {
+		const later = sorted.filter(
+			(element) =>
+				element.startTime >=
+				(sorted.find((candidate) => candidate.id === toId)?.startTime ?? 0),
+		);
+		editor.timeline.updateElements({
+			updates: later.map((element) => ({
+				trackId: track.id,
+				elementId: element.id,
+				patch: { startTime: element.startTime - gap } as never,
+			})),
+		});
+	};
 
 	return (
 		<>
+			{gaps.map(({ from, to, gap }) => (
+				<DropdownMenu key={`gap-${from.id}`}>
+					<DropdownMenuTrigger asChild>
+						<button
+							type="button"
+							aria-label="Gap between clips"
+							title="Gap between clips"
+							onMouseDown={(event) => event.stopPropagation()}
+							onClick={(event) => event.stopPropagation()}
+							className="bg-background/80 text-muted-foreground hover:bg-accent hover:text-foreground border-border absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border border-dashed opacity-70 shadow-sm transition-colors hover:opacity-100"
+							style={{
+								left:
+									timelineTimeToPixels({
+										time: (from.startTime + from.duration + to.startTime) / 2,
+										zoomLevel,
+									}) -
+									MARKER_SIZE_PX / 2,
+								width: MARKER_SIZE_PX,
+								height: MARKER_SIZE_PX,
+								zIndex: TIMELINE_LAYERS.dragLine - 1,
+							}}
+						>
+							<ArrowLeftRightIcon className="size-3" />
+						</button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="center">
+						<DropdownMenuItem onSelect={() => closeGap(to.id, gap)}>
+							Close {(gap / TICKS_PER_SECOND).toFixed(2)} s gap to add a transition
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			))}
 			{joins.map(({ from, to }) => {
 				const current = from.type === "video" || from.type === "image"
 					? from.params["transition.type"]
