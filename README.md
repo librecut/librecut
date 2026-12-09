@@ -30,8 +30,9 @@
 - **Effects**: pixelate, RGB split, glitch, wave, mirror, invert, posterize, sketch, zoom blur and blur, all GPU-rendered.
 - **Text**: ready-made styles (big title, caption box, neon, typewriter, lower third) with full control over font, colour and background.
 - **Animations**: fade, pop, slide, spin, shrink and slow-zoom presets that add editable keyframes.
-- **Freeze frame**: hold a single frame from any clip.
-- **Captions**: add and style subtitles.
+- **Speed tools**: change speed, reverse a clip, or freeze a single frame.
+- **Audio**: volume, fade in and fade out per clip, with automatic crossfades at transitions.
+- **Auto captions**: generate subtitles from speech, in your browser, and style them.
 - **Private by design**: editing and export happen locally in your browser using WebAssembly and your GPU.
 
 ## Why?
