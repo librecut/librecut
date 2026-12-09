@@ -15,6 +15,7 @@ export interface MediaDragData extends BaseDragData {
 export interface TextDragData extends BaseDragData {
 	type: "text";
 	content: string;
+	params?: Record<string, string | number | boolean>;
 }
 
 export interface StickerDragData extends BaseDragData {
