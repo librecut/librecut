@@ -1110,7 +1110,12 @@ function TiledMediaContent({
 	}
 
 	const trackHeight = getTrackHeight({ type: track.type });
-	const tileWidth = trackHeight * THUMBNAIL_ASPECT_RATIO;
+	// Tile at the media's own aspect ratio so portrait and square clips are not stretched.
+	const aspectRatio =
+		mediaAsset?.width && mediaAsset?.height
+			? mediaAsset.width / mediaAsset.height
+			: THUMBNAIL_ASPECT_RATIO;
+	const tileWidth = trackHeight * aspectRatio;
 
 	return (
 		<>
