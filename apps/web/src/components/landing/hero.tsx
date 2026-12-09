@@ -24,14 +24,14 @@ export function Hero() {
 				</div>
 
 				<p className="text-muted-foreground mx-auto mt-10 max-w-xl text-base font-light tracking-wide sm:text-xl">
-					A simple but powerful video editor that gets the job done. Works on
-					any platform.
+					A simple but powerful video editor that runs in your browser. Your
+					media never leaves your device.
 				</p>
 
 				<div className="mt-8 flex justify-center gap-8">
 					<Link href="/projects">
 						<Button type="submit" size="lg" className="h-11 text-base">
-							Try early beta
+							Start editing
 							<ArrowRight className="ml-0.5" />
 						</Button>
 					</Link>
