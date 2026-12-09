@@ -1,0 +1,1 @@
+import{t as e}from"./index-BNyRUR4-.js";var t=e();function n(){return(0,t.jsxs)(`main`,{children:[(0,t.jsx)(`h1`,{children:`Editor`}),(0,t.jsx)(`p`,{children:`Coming soon.`})]})}export{n as component};

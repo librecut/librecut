@@ -5,9 +5,9 @@ import { Undo2 } from "lucide-react";
 import Image from "next/image";
 
 export const metadata = {
-    title: "404 | Page Not Found - OpenCut",
+    title: "404 | Page Not Found - LibreCut",
     description:
-        "Oops! The page you’re looking for isn’t available. Head back to the homepage or continue exploring OpenCut.",
+        "Oops! The page you’re looking for isn’t available. Head back to the homepage or continue exploring LibreCut.",
 };
 
 export default function NotFound() {

@@ -719,7 +719,7 @@ export class ProjectManager {
 				Array.isArray(parsed)
 			) {
 				toast.error("Invalid file format", {
-					description: "This does not appear to be an OpenCut project file",
+					description: "This does not appear to be a LibreCut project file",
 				});
 				return null;
 			}
