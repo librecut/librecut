@@ -8,6 +8,7 @@ import { useKeyboardShortcutsHelp } from "@/actions/use-keyboard-shortcuts-help"
 import { EditableTimecode } from "@/components/editable-timecode";
 import { Button } from "@/components/ui/button";
 import {
+	Backward01Icon,
 	FullScreenIcon,
 	PauseIcon,
 	PlayIcon,
@@ -44,6 +45,7 @@ export function PreviewToolbar({
 		<div className="grid grid-cols-[1fr_auto_1fr] items-center pb-3 pt-5 px-5">
 			<TimecodeDisplay />
 			<div className="justify-self-center flex items-center gap-1">
+				<GoToStartButton />
 				<PlayPauseButton />
 				<LoopToggleButton />
 			</div>
@@ -140,6 +142,30 @@ function ZoomSelect() {
 				))}
 			</SelectContent>
 		</Select>
+	);
+}
+
+function GoToStartButton() {
+	const { shortcuts } = useKeyboardShortcutsHelp();
+	const shortcut = shortcuts.find((s) => s.action === "goto-start");
+	const tooltipText = shortcut
+		? `Go to start (${shortcut.keys.join(" or ")})`
+		: "Go to start";
+
+	return (
+		<Tooltip delayDuration={200}>
+			<TooltipTrigger asChild>
+				<Button
+					variant="text"
+					size="icon"
+					aria-label="Go to start"
+					onClick={() => invokeAction("goto-start")}
+				>
+					<HugeiconsIcon icon={Backward01Icon} />
+				</Button>
+			</TooltipTrigger>
+			<TooltipContent>{tooltipText}</TooltipContent>
+		</Tooltip>
 	);
 }
 

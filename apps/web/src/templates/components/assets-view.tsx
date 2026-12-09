@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { PanelView } from "@/components/editor/panels/assets/views/base-panel";
 import { useEditor } from "@/editor/use-editor";
@@ -17,11 +18,34 @@ import { TEMPLATES, type Template, type TemplateAnimation } from "../index";
 
 const GROUPS: Template["group"][] = ["Designs", "Looks"];
 
+type Ref = { trackId: string; elementId: string };
+// Kept outside the component so "Remove last template" survives switching tabs.
+let lastTemplate: { label: string; refs: Ref[] } | null = null;
+
 export function TemplatesView() {
 	const editor = useEditor();
+	const [last, setLast] = useState(lastTemplate);
+
+	const removeLast = () => {
+		if (!lastTemplate) return;
+		const live = editor.timeline.getElementsWithTracks({
+			elements: lastTemplate.refs,
+		});
+		editor.timeline.deleteElements({
+			elements: live.map(({ track, element }) => ({
+				trackId: track.id,
+				elementId: element.id,
+			})),
+		});
+		toast.success(`${lastTemplate.label} removed`);
+		lastTemplate = null;
+		setLast(null);
+	};
 
 	const insert = (template: Template) => {
-		const start = Number(editor.playback.getCurrentTime());
+		const startTicks = Number(editor.playback.getCurrentTime());
+		const start = startTicks;
+		const added: Ref[] = [];
 		const canvas = editor.project.getActive()?.settings.canvasSize ?? {
 			width: 1920,
 			height: 1080,
@@ -66,6 +90,7 @@ export function TemplatesView() {
 					startTime,
 				});
 				editor.timeline.insertElement({ element, placement: { mode: "auto" } });
+				added.push(...editor.selection.getSelectedElements());
 				animate(item.animations);
 			} else if (item.kind === "graphic") {
 				const element = buildGraphicElement({
@@ -85,6 +110,7 @@ export function TemplatesView() {
 					element,
 					placement: { mode: "auto", trackType: "graphic" },
 				});
+				added.push(...editor.selection.getSelectedElements());
 				animate(item.animations);
 			} else {
 				const element = buildEffectElement({
@@ -97,14 +123,33 @@ export function TemplatesView() {
 					element,
 					placement: { mode: "auto", trackType: "effect" },
 				});
+				added.push(...editor.selection.getSelectedElements());
 			}
 		}
-		toast.success(`${template.label} added at the playhead`);
+		// Select every layer (so Delete removes the whole template) and play it from its start.
+		editor.selection.setSelectedElements({ elements: added });
+		lastTemplate = { label: template.label, refs: added };
+		setLast(lastTemplate);
+		editor.playback.pause();
+		editor.playback.seek({ time: mediaTime({ ticks: startTicks }) });
+		editor.playback.play();
+		toast.success(`${template.label} added`, {
+			action: { label: "Remove", onClick: removeLast },
+		});
 	};
 
 	return (
 		<PanelView title="Templates">
 			<div className="flex flex-col gap-4">
+				{last && (
+					<button
+						type="button"
+						onClick={removeLast}
+						className="bg-accent hover:bg-accent/70 rounded px-3 py-2 text-left text-xs"
+					>
+						Remove last template ({last.label})
+					</button>
+				)}
 				{GROUPS.map((group) => (
 					<div key={group} className="flex flex-col gap-3">
 						<div className="text-muted-foreground text-xs">{group}</div>
@@ -132,8 +177,9 @@ export function TemplatesView() {
 				))}
 				<p className="text-muted-foreground text-xs">
 					Click a template to add it at the playhead, then edit the text, timing
-					and colours like any other clip. Drop the grade or effect templates over
-					your footage.
+					and colours like any other clip. Adding a template plays it from its start and
+					selects all its layers, so Delete (or Remove) takes the whole thing away. Drop
+					the grade templates over your footage.
 				</p>
 			</div>
 		</PanelView>
