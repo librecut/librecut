@@ -6,7 +6,7 @@ import { useEditor } from "@/editor/use-editor";
 import { applyAnimationPreset } from "../apply";
 import { ANIMATION_PRESETS, type AnimationPreset } from "../presets";
 
-const GROUPS: AnimationPreset["group"][] = ["In", "Out", "Loop"];
+const GROUPS: AnimationPreset["group"][] = ["In", "Out", "Loop", "Punch"];
 
 export function AnimationView() {
 	const editor = useEditor();
@@ -30,7 +30,7 @@ export function AnimationView() {
 				{GROUPS.map((group) => (
 					<div key={group}>
 						<div className="text-muted-foreground mb-2 text-xs">
-							{group === "Loop" ? "Continuous" : group}
+							{group === "Loop" ? "Continuous" : group === "Punch" ? "Punch-ins (at clip start)" : group}
 						</div>
 						<div className="grid grid-cols-2 gap-2">
 							{ANIMATION_PRESETS.filter((p) => p.group === group).map((preset) => (

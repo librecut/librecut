@@ -18,7 +18,7 @@ export interface PresetKey {
 export interface AnimationPreset {
 	id: string;
 	label: string;
-	group: "In" | "Out" | "Loop";
+	group: "In" | "Out" | "Loop" | "Punch";
 	keys: PresetKey[];
 }
 
@@ -89,5 +89,22 @@ export const ANIMATION_PRESETS: AnimationPreset[] = [
 		{ path: "transform.rotate", at: 0, mode: "add", value: -4 },
 		{ path: "transform.rotate", at: 0.25, mode: "add", value: 4 },
 		{ path: "transform.rotate", at: 0.5, mode: "add", value: -4 },
+	] },
+	{ id: "punch-in", label: "Punch in", group: "Punch", keys: [
+		...both("mul", 1, 0), ...both("mul", 1.3, 0.12),
+	] },
+	{ id: "punch-out", label: "Punch out", group: "Punch", keys: [
+		...both("mul", 1.3, 0), ...both("mul", 1, 0.12),
+	] },
+	{ id: "beat-hit", label: "Beat hit", group: "Punch", keys: [
+		...both("mul", 1, 0), ...both("mul", 1.18, 0.08), ...both("mul", 1, 0.3),
+	] },
+	{ id: "shake", label: "Shake", group: "Punch", keys: [
+		{ path: "transform.positionX", at: 0, mode: "add", value: 0 },
+		{ path: "transform.positionX", at: 0.05, mode: "add", value: -18 },
+		{ path: "transform.positionX", at: 0.1, mode: "add", value: 16 },
+		{ path: "transform.positionX", at: 0.15, mode: "add", value: -12 },
+		{ path: "transform.positionX", at: 0.2, mode: "add", value: 8 },
+		{ path: "transform.positionX", at: 0.25, mode: "add", value: 0 },
 	] },
 ];
