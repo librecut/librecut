@@ -32,7 +32,9 @@
 - **Animations**: fade, pop, slide, spin, shrink and slow-zoom presets that add editable keyframes.
 - **Speed tools**: change speed, reverse a clip, or freeze a single frame.
 - **Audio**: volume, fade in and fade out per clip, with automatic crossfades at transitions.
-- **Auto captions**: generate subtitles from speech, in your browser, and style them.
+- **Templates**: three designed title and lower-third templates (Cinematic title, Modern lower third, Bold opener) plus colour-look templates. They play on insert and can be removed in one click.
+- **Animated captions**: generate subtitles from speech in your browser, then pick a short-form style (Pop, Highlight, Neon, Clean box) with a few words per caption that pop in on screen.
+- **Vertical video**: a 9:16 canvas preset under Settings for TikTok, Reels and Shorts.
 - **Private by design**: editing and export happen locally in your browser using WebAssembly and your GPU.
 
 ## Why?

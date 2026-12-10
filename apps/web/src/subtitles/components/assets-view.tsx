@@ -22,6 +22,8 @@ import { transcriptionService } from "@/services/transcription/service";
 import { decodeAudioToFloat32 } from "@/media/audio";
 import { buildCaptionChunks } from "@/transcription/caption";
 import { insertCaptionChunksAsTextTrack } from "@/subtitles/insert";
+import { applyAnimationPreset } from "@/animation/apply";
+import { CAPTION_STYLES, getCaptionStyle } from "@/subtitles/styles";
 import { parseSubtitleFile } from "@/subtitles/parse";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -86,6 +88,8 @@ function processingReducer(
 export function Captions() {
 	const [selectedLanguage, setSelectedLanguage] =
 		useState<TranscriptionLanguage>("auto");
+	const [styleId, setStyleId] = useState("pop");
+	const [wordsOverride, setWordsOverride] = useState<number | null>(null);
 	const [processing, dispatch] = useReducer(processingReducer, IDLE_STATE);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -110,10 +114,28 @@ export function Captions() {
 
 	const insertCaptions = ({
 		captions,
+		styled = false,
 	}: {
 		captions: CaptionChunk[];
+		styled?: boolean;
 	}): boolean => {
-		const trackId = insertCaptionChunksAsTextTrack({ editor, captions });
+		const captionStyle = getCaptionStyle({ id: styleId });
+		const cues = styled
+			? captions.map((caption) => ({ ...caption, style: captionStyle.style }))
+			: captions;
+		const trackId = insertCaptionChunksAsTextTrack({ editor, captions: cues });
+		if (trackId !== null && styled && captionStyle.animation) {
+			const track = editor.timeline.getTrackById({ trackId });
+			const refs = (track?.elements ?? []).map((element) => ({
+				trackId,
+				elementId: element.id,
+			}));
+			applyAnimationPreset({
+				editor,
+				preset: captionStyle.animation,
+				refs,
+			});
+		}
 		return trackId !== null;
 	};
 
@@ -139,9 +161,14 @@ export function Captions() {
 			});
 
 			dispatch({ type: "update_step", step: "Generating captions..." });
-			const captionChunks = buildCaptionChunks({ segments: result.segments });
+			const captionStyle = getCaptionStyle({ id: styleId });
+			const captionChunks = buildCaptionChunks({
+				segments: result.segments,
+				wordsPerChunk: wordsOverride ?? captionStyle.wordsPerCaption,
+				minDuration: captionStyle.minDuration,
+			});
 
-			if (!insertCaptions({ captions: captionChunks })) {
+			if (!insertCaptions({ captions: captionChunks, styled: true })) {
 				dispatch({ type: "fail", error: "No captions were generated" });
 				return;
 			}
@@ -302,6 +329,45 @@ export function Captions() {
 									{TRANSCRIPTION_LANGUAGES.map((language) => (
 										<SelectItem key={language.code} value={language.code}>
 											{language.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</SectionField>
+						<SectionField label="Style">
+							<Select
+								value={styleId}
+								onValueChange={(value) => {
+									setStyleId(value);
+									setWordsOverride(null);
+								}}
+							>
+								<SelectTrigger>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{CAPTION_STYLES.map((captionStyle) => (
+										<SelectItem key={captionStyle.id} value={captionStyle.id}>
+											{captionStyle.label}: {captionStyle.description}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</SectionField>
+						<SectionField label="Words per caption">
+							<Select
+								value={String(
+									wordsOverride ?? getCaptionStyle({ id: styleId }).wordsPerCaption,
+								)}
+								onValueChange={(value) => setWordsOverride(Number(value))}
+							>
+								<SelectTrigger>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{[1, 2, 3, 4, 5, 6].map((count) => (
+										<SelectItem key={count} value={String(count)}>
+											{count}
 										</SelectItem>
 									))}
 								</SelectContent>
