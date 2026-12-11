@@ -22,10 +22,12 @@ import {
 	MagicWand05Icon,
 	ArrowLeftRightIcon,
 	DashboardSpeed02Icon,
+	AudioWave01Icon,
 } from "@hugeicons/core-free-icons";
 import { ElementParamsTab } from "./components/element-params-tab";
 import { ClipEffectsTab, StandaloneEffectTab } from "@/effects/components/effects-tab";
 import { MasksTab } from "@/masks/components/masks-tab";
+import { BeatsTab } from "@/beats/components/beats-tab";
 import { SpeedTab } from "@/speed/components/speed-tab";
 import { GraphicTab } from "@/graphics/components/graphic-tab";
 import { OcShapesIcon } from "@/components/icons";
@@ -170,6 +172,19 @@ function buildSpeedTab({
 	};
 }
 
+function buildBeatsTab({
+	element,
+}: {
+	element: AudioElement | VideoElement | ImageElement;
+}): PropertiesTabDef {
+	return {
+		id: "beats",
+		label: "Beat sync",
+		icon: <HugeiconsIcon icon={AudioWave01Icon} size={16} />,
+		content: ({ trackId }) => <BeatsTab element={element} trackId={trackId} />,
+	};
+}
+
 function buildMasksTab({
 	element,
 }: {
@@ -271,6 +286,7 @@ function getVideoConfig({
 			buildTransformTab({ element }),
 			...(showAudioTab ? [buildAudioTab({ element })] : []),
 			buildSpeedTab({ element }),
+			buildBeatsTab({ element }),
 			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
 			buildMasksTab({ element }),
@@ -288,6 +304,7 @@ function getImageConfig({
 		defaultTab: "transform",
 		tabs: [
 			buildTransformTab({ element }),
+			buildBeatsTab({ element }),
 			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
 			buildMasksTab({ element }),
@@ -335,7 +352,11 @@ function getAudioConfig({
 }): ElementPropertiesConfig {
 	return {
 		defaultTab: "audio",
-		tabs: [buildAudioTab({ element }), buildSpeedTab({ element })],
+		tabs: [
+			buildAudioTab({ element }),
+			buildSpeedTab({ element }),
+			buildBeatsTab({ element }),
+		],
 	};
 }
 
