@@ -1,10 +1,17 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { useEditor } from "@/editor/use-editor";
 import { NumberField } from "@/components/ui/number-field";
 import { Switch } from "@/components/ui/switch";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DashboardSpeed02Icon } from "@hugeicons/core-free-icons";
-import { buildConstantRetime } from "@/retime";
+import {
+	buildConstantRetime,
+	buildSpeedRampSegments,
+	SMOOTH_RAMP_STEPS,
+	SPEED_RAMP_PRESETS,
+} from "@/retime";
 import {
 	DEFAULT_RETIME_RATE,
 	MIN_RETIME_RATE,
@@ -74,6 +81,43 @@ export function SpeedTab({
 	const maintainPitch = element.retime?.maintainPitch ?? false;
 	const reverse = element.retime?.reverse ?? false;
 	const pendingRateRef = useRef(rate);
+	const [smoothRamp, setSmoothRamp] = useState(true);
+
+	const applyRamp = (presetId: string) => {
+		if (element.type !== "video") return;
+		const preset = SPEED_RAMP_PRESETS.find((p) => p.id === presetId);
+		if (!preset) return;
+		if (reverse) {
+			toast.error("Speed ramps are not available on reversed clips");
+			return;
+		}
+		if (element.isSourceAudioEnabled === false) {
+			toast.error("Re-attach the clip's audio first (speed ramps would desync extracted audio)");
+			return;
+		}
+		if (Object.values(element.animations ?? {}).some(Boolean)) {
+			toast.error("Speed ramps are not available on clips with keyframes");
+			return;
+		}
+		const sourceSpan = Math.round(element.duration * rate);
+		const playhead = editor.playback.getCurrentTime();
+		const insideClip =
+			playhead > element.startTime && playhead < element.startTime + element.duration;
+		const center = insideClip
+			? ((playhead - element.startTime) * rate) / sourceSpan
+			: 0.5;
+		const segments = buildSpeedRampSegments({
+			preset,
+			sourceSpan,
+			center,
+			steps: smoothRamp ? SMOOTH_RAMP_STEPS : 0,
+			clipRate: rate,
+		});
+		editor.timeline.applySpeedRamp({ trackId, elementId: element.id, segments });
+		toast.success(
+			`${preset.label}: ${segments.length} segments (centred on ${insideClip ? "the playhead" : "the middle"}); later clips on this track moved`,
+		);
+	};
 
 	const commitRetime = ({
 		rate: nextRate,
@@ -174,6 +218,29 @@ export function SpeedTab({
 							}
 						/>
 					</div>
+					{element.type === "video" && (
+						<>
+							<div className="text-sm">
+								Speed ramp (splits the clip; centred on the playhead if it is inside the clip, else the middle)
+							</div>
+							<div className="grid grid-cols-2 gap-1">
+								{SPEED_RAMP_PRESETS.map((preset) => (
+									<Button
+										key={preset.id}
+										size="sm"
+										variant="outline"
+										onClick={() => applyRamp(preset.id)}
+									>
+										{preset.label}
+									</Button>
+								))}
+							</div>
+							<div className="flex items-center justify-between">
+								<span className="text-sm">Smooth transitions</span>
+								<Switch checked={smoothRamp} onCheckedChange={setSmoothRamp} />
+							</div>
+						</>
+					)}
 				</SectionFields>
 			</SectionContent>
 		</Section>

@@ -30,7 +30,7 @@
 - **Effects**: pixelate, RGB split, glitch, wave, mirror, invert, posterize, sketch, zoom blur and blur, all GPU-rendered.
 - **Text**: ready-made styles (big title, caption box, neon, typewriter, lower third) with full control over font, colour and background.
 - **Animations**: fade, pop, slide, spin, shrink and slow-zoom presets that add editable keyframes.
-- **Speed tools**: change speed, reverse a clip, or freeze a single frame.
+- **Speed tools**: change speed, reverse a clip, freeze a single frame, or apply a speed ramp preset (slow-mo, hero time, flash, burst). Ramps split the clip into constant-speed segments (not a continuous curve) and ripple later clips on the same track.
 - **Audio**: volume, fade in and fade out per clip, with automatic crossfades at transitions.
 - **Templates**: three designed title and lower-third templates (Cinematic title, Modern lower third, Bold opener) plus colour-look templates. They play on insert and can be removed in one click.
 - **Animated captions**: generate subtitles from speech in your browser, then pick a short-form style (Pop, Highlight, Neon, Clean box) with a few words per caption that pop in on screen. The Karaoke styles highlight each word as it is spoken, and Word pop shows one word at a time; both use Whisper word timestamps where the model supports them and otherwise estimate word timing within each phrase.

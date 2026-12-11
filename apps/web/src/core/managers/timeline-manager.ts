@@ -28,6 +28,7 @@ import {
 	resolveAnimationPathValueAtTime,
 } from "@/animation";
 import { resolveAnimationTarget } from "@/timeline/animation-targets";
+import type { SpeedRampSegment } from "@/retime";
 import { BatchCommand } from "@/commands";
 import {
 	AddTrackCommand,
@@ -39,6 +40,7 @@ import {
 	DuplicateElementsCommand,
 	UpdateElementsCommand,
 	SplitElementsCommand,
+	SpeedRampCommand,
 	MoveElementCommand,
 	TracksSnapshotCommand,
 	UpsertKeyframeCommand,
@@ -200,6 +202,20 @@ export class TimelineManager {
 		});
 		this.editor.command.execute({ command });
 		return command.getRightSideElements();
+	}
+
+	applySpeedRamp({
+		trackId,
+		elementId,
+		segments,
+	}: {
+		trackId: string;
+		elementId: string;
+		segments: SpeedRampSegment[];
+	}): void {
+		this.editor.command.execute({
+			command: new SpeedRampCommand({ trackId, elementId, segments }),
+		});
 	}
 
 	getTotalDuration(): MediaTime {
