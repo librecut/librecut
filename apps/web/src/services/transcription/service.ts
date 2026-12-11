@@ -23,10 +23,12 @@ class TranscriptionService {
 		language = "auto",
 		modelId = DEFAULT_TRANSCRIPTION_MODEL,
 		onProgress,
+		wordTimestamps = false,
 	}: {
 		audioData: Float32Array;
 		language?: TranscriptionLanguage;
 		modelId?: TranscriptionModelId;
+		wordTimestamps?: boolean;
 		onProgress?: ProgressCallback;
 	}): Promise<TranscriptionResult> {
 		await this.ensureWorker({ modelId, onProgress });
@@ -76,6 +78,7 @@ class TranscriptionService {
 				type: "transcribe",
 				audio: audioData,
 				language,
+				wordTimestamps,
 			} satisfies WorkerMessage);
 		});
 	}

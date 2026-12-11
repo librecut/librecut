@@ -15,6 +15,16 @@ export interface CaptionStyle {
 	minDuration: number;
 	style?: SubtitleStyleOverrides;
 	animation?: CaptionAnimation;
+	/** Time captions from per-word timestamps instead of splitting segments evenly. */
+	wordTimed?: boolean;
+	/**
+	 * Highlight the spoken word by layering a second text element over it.
+	 * `style` overrides the base line's style for that word only.
+	 */
+	karaoke?: {
+		style: SubtitleStyleOverrides;
+		animation?: CaptionAnimation;
+	};
 }
 
 const key = (
@@ -40,6 +50,18 @@ const POP: CaptionAnimation = {
 
 const FADE: CaptionAnimation = {
 	keys: [key("opacity", 0, "set", 0), key("opacity", 0.18, "mul", 1)],
+};
+
+/** Quick punch on the highlighted word. */
+const WORD_PUNCH: CaptionAnimation = {
+	keys: [
+		key("transform.scaleX", 0, "mul", 1),
+		key("transform.scaleY", 0, "mul", 1),
+		key("transform.scaleX", 0.07, "mul", 1.15),
+		key("transform.scaleY", 0.07, "mul", 1.15),
+		key("transform.scaleX", 0.16, "mul", 1.08),
+		key("transform.scaleY", 0.16, "mul", 1.08),
+	],
 };
 
 const LOWER = { verticalAlign: "bottom", marginVerticalRatio: 0.22 } as const;
@@ -99,6 +121,44 @@ export const CAPTION_STYLES: CaptionStyle[] = [
 			placement: LOWER,
 		},
 		animation: FADE,
+	},
+	{
+		id: "karaoke",
+		label: "Karaoke",
+		description: "Short lines, the spoken word lights up yellow",
+		wordsPerCaption: 4,
+		minDuration: 0.4,
+		wordTimed: true,
+		style: { fontSize: 7, fontWeight: "bold", color: "#ffffff", placement: LOWER },
+		animation: FADE,
+		karaoke: { style: { color: "#ffd60a" }, animation: WORD_PUNCH },
+	},
+	{
+		id: "karaoke-box",
+		label: "Karaoke box",
+		description: "Short lines, the spoken word gets a yellow marker box",
+		wordsPerCaption: 4,
+		minDuration: 0.4,
+		wordTimed: true,
+		style: { fontSize: 7, fontWeight: "bold", color: "#ffffff", placement: LOWER },
+		animation: FADE,
+		karaoke: {
+			style: {
+				color: "#111111",
+				background: { enabled: true, color: "#ffd60a", cornerRadius: 30 },
+			},
+			animation: WORD_PUNCH,
+		},
+	},
+	{
+		id: "word-pop",
+		label: "Word pop",
+		description: "One big word at a time, timed to speech",
+		wordsPerCaption: 1,
+		minDuration: 0.2,
+		wordTimed: true,
+		style: { fontSize: 11, fontWeight: "bold", color: "#ffffff", placement: LOWER },
+		animation: POP,
 	},
 ];
 

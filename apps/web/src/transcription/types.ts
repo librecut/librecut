@@ -2,10 +2,18 @@ import type { LanguageCode } from "./languages";
 
 export type TranscriptionLanguage = LanguageCode | "auto";
 
+export interface TranscriptionWord {
+	text: string;
+	start: number;
+	end: number;
+}
+
 export interface TranscriptionSegment {
 	text: string;
 	start: number;
 	end: number;
+	/** Per-word timings, present only when the model produced them. */
+	words?: TranscriptionWord[];
 }
 
 export interface TranscriptionResult {
@@ -44,4 +52,6 @@ export interface CaptionChunk {
 	text: string;
 	startTime: number;
 	duration: number;
+	/** Absolute word timings (seconds) for word-by-word styles. */
+	words?: TranscriptionWord[];
 }

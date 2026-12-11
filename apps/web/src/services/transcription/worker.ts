@@ -3,7 +3,10 @@ import {
 	type AutomaticSpeechRecognitionPipeline,
 	type AutomaticSpeechRecognitionOutput,
 } from "@huggingface/transformers";
-import type { TranscriptionSegment } from "@/transcription/types";
+import type {
+	TranscriptionSegment,
+	TranscriptionWord,
+} from "@/transcription/types";
 import {
 	DEFAULT_CHUNK_LENGTH_SECONDS,
 	DEFAULT_STRIDE_SECONDS,
@@ -11,7 +14,13 @@ import {
 
 export type WorkerMessage =
 	| { type: "init"; modelId: string }
-	| { type: "transcribe"; audio: Float32Array; language: string }
+	| {
+			type: "transcribe";
+			audio: Float32Array;
+			language: string;
+			/** Ask for per-word timestamps (falls back to segments if unsupported). */
+			wordTimestamps?: boolean;
+	  }
 	| { type: "cancel" };
 
 export type WorkerResponse =
@@ -43,6 +52,7 @@ self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
 			await handleTranscribe({
 				audio: message.audio,
 				language: message.language,
+				wordTimestamps: message.wordTimestamps ?? false,
 			});
 			break;
 		case "cancel":
@@ -116,12 +126,43 @@ async function handleInit({ modelId }: { modelId: string }) {
 	}
 }
 
+const SEGMENT_MAX_WORDS = 14;
+const SEGMENT_GAP_SECONDS = 0.8;
+
+/** Groups word timestamps into sentence-like segments that carry their words. */
+function groupWordsIntoSegments(words: TranscriptionWord[]): TranscriptionSegment[] {
+	const segments: TranscriptionSegment[] = [];
+	let current: TranscriptionWord[] = [];
+	const flush = () => {
+		if (current.length === 0) return;
+		segments.push({
+			text: current.map((word) => word.text).join(" "),
+			start: current[0].start,
+			end: current[current.length - 1].end,
+			words: current,
+		});
+		current = [];
+	};
+	for (const word of words) {
+		const previous = current[current.length - 1];
+		if (previous && word.start - previous.end > SEGMENT_GAP_SECONDS) flush();
+		current.push(word);
+		if (/[.!?]["')\]]*$/.test(word.text) || current.length >= SEGMENT_MAX_WORDS) {
+			flush();
+		}
+	}
+	flush();
+	return segments;
+}
+
 async function handleTranscribe({
 	audio,
 	language,
+	wordTimestamps,
 }: {
 	audio: Float32Array;
 	language: string;
+	wordTimestamps: boolean;
 }) {
 	if (!transcriber) {
 		self.postMessage({
@@ -134,12 +175,29 @@ async function handleTranscribe({
 	cancelled = false;
 
 	try {
-		const rawResult = await transcriber(audio, {
-			chunk_length_s: DEFAULT_CHUNK_LENGTH_SECONDS,
-			stride_length_s: DEFAULT_STRIDE_SECONDS,
-			language: language === "auto" ? undefined : language,
-			return_timestamps: true,
-		});
+		const run = (returnTimestamps: true | "word") =>
+			transcriber!(audio, {
+				chunk_length_s: DEFAULT_CHUNK_LENGTH_SECONDS,
+				stride_length_s: DEFAULT_STRIDE_SECONDS,
+				language: language === "auto" ? undefined : language,
+				return_timestamps: returnTimestamps,
+			});
+
+		let rawResult: Awaited<ReturnType<typeof run>>;
+		let gotWords = false;
+		if (wordTimestamps) {
+			try {
+				rawResult = await run("word");
+				gotWords = true;
+			} catch (error) {
+				// Models without alignment heads / cross-attention outputs throw here.
+				if (cancelled) return;
+				console.warn("Word timestamps unavailable, using segments", error);
+				rawResult = await run(true);
+			}
+		} else {
+			rawResult = await run(true);
+		}
 
 		if (cancelled) return;
 
@@ -147,9 +205,20 @@ async function handleTranscribe({
 			? rawResult[0]
 			: rawResult;
 
-		const segments: TranscriptionSegment[] = [];
+		let segments: TranscriptionSegment[] = [];
 
-		if (result.chunks) {
+		if (gotWords && result.chunks) {
+			const words: TranscriptionWord[] = [];
+			for (const chunk of result.chunks) {
+				const text = chunk.text.trim();
+				if (!text || !chunk.timestamp || chunk.timestamp.length < 2) continue;
+				const start = chunk.timestamp[0] ?? 0;
+				// The final word's end can be null; give it a short tail.
+				const end = chunk.timestamp[1] ?? start + 0.4;
+				words.push({ text, start, end: Math.max(end, start) });
+			}
+			segments = groupWordsIntoSegments(words);
+		} else if (result.chunks) {
 			for (const chunk of result.chunks) {
 				if (chunk.timestamp && chunk.timestamp.length >= 2) {
 					segments.push({

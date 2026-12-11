@@ -20,8 +20,14 @@ import type {
 } from "@/transcription/types";
 import { transcriptionService } from "@/services/transcription/service";
 import { decodeAudioToFloat32 } from "@/media/audio";
-import { buildCaptionChunks } from "@/transcription/caption";
-import { insertCaptionChunksAsTextTrack } from "@/subtitles/insert";
+import {
+	buildCaptionChunks,
+	buildWordCaptionChunks,
+} from "@/transcription/caption";
+import {
+	insertCaptionChunksAsTextTrack,
+	insertKaraokeCaptions,
+} from "@/subtitles/insert";
 import { applyAnimationPreset } from "@/animation/apply";
 import { CAPTION_STYLES, getCaptionStyle } from "@/subtitles/styles";
 import { parseSubtitleFile } from "@/subtitles/parse";
@@ -123,18 +129,46 @@ export function Captions() {
 		const cues = styled
 			? captions.map((caption) => ({ ...caption, style: captionStyle.style }))
 			: captions;
-		const trackId = insertCaptionChunksAsTextTrack({ editor, captions: cues });
-		if (trackId !== null && styled && captionStyle.animation) {
+		const animateTrack = ({
+			trackId,
+			preset,
+		}: {
+			trackId: string;
+			preset: Parameters<typeof applyAnimationPreset>[0]["preset"];
+		}) => {
 			const track = editor.timeline.getTrackById({ trackId });
 			const refs = (track?.elements ?? []).map((element) => ({
 				trackId,
 				elementId: element.id,
 			}));
-			applyAnimationPreset({
+			applyAnimationPreset({ editor, preset, refs });
+		};
+
+		if (styled && captionStyle.karaoke) {
+			const tracks = insertKaraokeCaptions({
 				editor,
-				preset: captionStyle.animation,
-				refs,
+				captions: cues,
+				highlightStyle: captionStyle.karaoke.style,
 			});
+			if (tracks === null) return false;
+			if (captionStyle.animation) {
+				animateTrack({
+					trackId: tracks.lineTrackId,
+					preset: captionStyle.animation,
+				});
+			}
+			if (captionStyle.karaoke.animation) {
+				animateTrack({
+					trackId: tracks.highlightTrackId,
+					preset: captionStyle.karaoke.animation,
+				});
+			}
+			return true;
+		}
+
+		const trackId = insertCaptionChunksAsTextTrack({ editor, captions: cues });
+		if (trackId !== null && styled && captionStyle.animation) {
+			animateTrack({ trackId, preset: captionStyle.animation });
 		}
 		return trackId !== null;
 	};
@@ -154,15 +188,19 @@ export function Captions() {
 				sampleRate: DEFAULT_TRANSCRIPTION_SAMPLE_RATE,
 			});
 
+			const captionStyle = getCaptionStyle({ id: styleId });
 			const result = await transcriptionService.transcribe({
 				audioData: samples,
+				wordTimestamps: captionStyle.wordTimed === true,
 				language: selectedLanguage === "auto" ? undefined : selectedLanguage,
 				onProgress: handleProgress,
 			});
 
 			dispatch({ type: "update_step", step: "Generating captions..." });
-			const captionStyle = getCaptionStyle({ id: styleId });
-			const captionChunks = buildCaptionChunks({
+			const buildChunks = captionStyle.wordTimed
+				? buildWordCaptionChunks
+				: buildCaptionChunks;
+			const captionChunks = buildChunks({
 				segments: result.segments,
 				wordsPerChunk: wordsOverride ?? captionStyle.wordsPerCaption,
 				minDuration: captionStyle.minDuration,

@@ -4,6 +4,7 @@ import {
 	measureTextBlock,
 	setCanvasLetterSpacing,
 } from "@/text/layout";
+import { resolveTextLayout } from "@/text/primitives";
 import { DEFAULTS } from "@/timeline/defaults";
 import { mediaTimeFromSeconds } from "@/wasm";
 import type { CreateTextElement } from "@/timeline";
@@ -345,4 +346,119 @@ export function buildSubtitleTextElement({
 			"transform.positionY": positionY,
 		},
 	};
+}
+
+/**
+ * Builds a caption line plus one overlay element per word. A text element has a
+ * single colour, so the highlight is a copy of just that word, in the highlight
+ * style, placed exactly where the word sits in the base line and shown only
+ * while the word is spoken. Words are measured with the same font, size and
+ * letter spacing the renderer uses; a centred line is drawn about the middle of
+ * its measured width (trailing letter space included), and so is each word.
+ */
+export function buildKaraokeElements({
+	index,
+	caption,
+	highlightStyle,
+	canvasSize,
+}: {
+	index: number;
+	caption: SubtitleCue & { words: NonNullable<SubtitleCue["words"]> };
+	highlightStyle: SubtitleStyleOverrides;
+	canvasSize: { width: number; height: number };
+}): { line: CreateTextElement; words: CreateTextElement[] } {
+	const words = caption.words;
+	const lineCaption = { ...caption, text: words.map((w) => w.text).join(" ") };
+	const line = buildSubtitleTextElement({
+		index,
+		caption: lineCaption,
+		canvasSize,
+	});
+	const ctx = createMeasurementContext();
+	if (!ctx) return { line, words: [] };
+
+	const params = line.params;
+	const text = {
+		content: String(params.content),
+		fontSize: Number(params.fontSize),
+		fontFamily: String(params.fontFamily),
+		fontWeight: params.fontWeight as TextFontWeight,
+		fontStyle: params.fontStyle as TextFontStyle,
+		textAlign: params.textAlign as TextAlign,
+		textDecoration: params.textDecoration as TextDecoration,
+		letterSpacing: Number(params.letterSpacing),
+		lineHeight: Number(params.lineHeight),
+	};
+	const layout = resolveTextLayout({ text, canvasHeight: canvasSize.height });
+	ctx.font = layout.fontString;
+	setCanvasLetterSpacing({ ctx, letterSpacingPx: layout.letterSpacing });
+	const measure = (value: string) => ctx.measureText(value).width;
+
+	const lines = text.content.split("\n");
+	const lineWidths = lines.map(measure);
+	const blockWidth = Math.max(...lineWidths);
+	const lineStartX = (width: number) =>
+		text.textAlign === "left"
+			? 0
+			: text.textAlign === "right"
+				? blockWidth - width
+				: (blockWidth - width) / 2;
+	// Where the block's left edge sits relative to the element's anchor.
+	const blockLeft =
+		text.textAlign === "left"
+			? 0
+			: text.textAlign === "right"
+				? -blockWidth
+				: -blockWidth / 2;
+	const baseX = Number(params["transform.positionX"]);
+	const baseY = Number(params["transform.positionY"]);
+	const lineCount = lines.length;
+
+	const overlay = resolveSubtitleStyle({
+		style: { ...caption.style, ...highlightStyle },
+	});
+	const lineEnd = caption.startTime + caption.duration;
+	let wordIndex = 0;
+	const elements: CreateTextElement[] = [];
+
+	lines.forEach((lineText, lineIndex) => {
+		const lineWords = lineText.split(" ");
+		let prefix = "";
+		for (const wordText of lineWords) {
+			const word = words[wordIndex++];
+			const wordWidth = measure(wordText);
+			const wordCentre =
+				lineStartX(lineWidths[lineIndex]) + measure(prefix) + wordWidth / 2;
+			const nextStart = words[wordIndex]?.start ?? lineEnd;
+			const start = word.start;
+			const end = Math.max(Math.min(nextStart, lineEnd), start + 0.05);
+			const x = baseX + blockLeft + wordCentre;
+			const y =
+				baseY +
+				lineIndex * layout.lineHeightPx -
+				((lineCount - 1) * layout.lineHeightPx) / 2;
+			elements.push({
+				...line,
+				name: `Highlight ${index + 1}.${wordIndex}`,
+				startTime: mediaTimeFromSeconds({ seconds: start }),
+				duration: mediaTimeFromSeconds({ seconds: end - start }),
+				params: {
+					...params,
+					content: wordText,
+					textAlign: "center",
+					color: overlay.color,
+					"background.enabled": overlay.background.enabled,
+					"background.color": overlay.background.color,
+					"background.cornerRadius":
+						overlay.background.cornerRadius ??
+						DEFAULTS.text.background.cornerRadius,
+					"transform.positionX": x,
+					"transform.positionY": y,
+				},
+			});
+			prefix += `${wordText} `;
+		}
+	});
+
+	return { line, words: elements };
 }
