@@ -1,6 +1,7 @@
-# DRAFT: builds the Electron app on all three platforms when a version tag is
-# pushed and uploads installers plus updater metadata to the GitHub Release.
-# Untested in CI. Signing is left as placeholders (see the SIGNING blocks).
+# DRAFT: builds the Tauri desktop app on mac (universal), Windows and Linux when
+# a version tag is pushed, and attaches installers + updater files (latest.json)
+# to a draft GitHub Release. Untested in CI.
+# Signing is left as placeholders referencing repository secrets.
 name: Release desktop app
 
 on:
@@ -8,39 +9,64 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write # electron-builder creates/updates the release
+  contents: write
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - platform: macos-latest
+            args: "--target universal-apple-darwin --bundles app,dmg"
+          - platform: windows-latest
+            args: "--bundles nsis,msi"
+          - platform: ubuntu-22.04
+            args: "--bundles appimage,deb"
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.2.18
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: bun install --frozen-lockfile
       - name: Build static web app
         run: bun run build:static
         working-directory: apps/web
-      - name: Package and publish
-        working-directory: apps/electron
-        run: bunx electron-builder --publish always
+      - uses: tauri-apps/tauri-action@v0
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-          # --- SIGNING (placeholders; unsigned builds are produced if unset) ---
-          # macOS: base64 .p12 Developer ID Application cert + its password.
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          # macOS notarization (also set `notarize: true` in electron-builder.yml).
+          # --- UPDATER SIGNING (required for auto-update; placeholders) ---
+          # Private key from `bunx tauri signer generate` (see docs/desktop-packaging.md).
+          # The matching PUBLIC key goes in apps/tauri/src-tauri/tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+          # --- macOS signing + notarization (placeholders; unsigned if unset) ---
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }} # base64 .p12
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          # Windows (optional): code-signing cert. electron-builder reads
-          # WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD. Unsigned works with a SmartScreen warning.
-          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+          # --- Windows signing: optional; unsigned works with a SmartScreen warning.
+          # Configure bundle.windows.signCommand / certificateThumbprint here if used.
+        with:
+          projectPath: apps/tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: "LibreCut ${{ github.ref_name }}"
+          releaseDraft: true
+          uploadUpdaterJson: true
+          # createUpdaterArtifacts is off in tauri.conf.json so local unsigned
+          # builds work; CI turns it on (needs TAURI_SIGNING_PRIVATE_KEY).
+          args: ${{ matrix.args }} --config {"bundle":{"createUpdaterArtifacts":true}}

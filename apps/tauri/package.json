@@ -1,0 +1,15 @@
+{
+	"name": "@librecut/tauri",
+	"version": "0.1.0",
+	"private": true,
+	"description": "LibreCut desktop app (Tauri 2 shell around the static web build)",
+	"scripts": {
+		"build:web": "cd ../web && bun run build:static",
+		"dev": "tauri dev",
+		"build": "tauri build",
+		"tauri": "tauri"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "^2"
+	}
+}
