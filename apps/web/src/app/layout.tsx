@@ -6,6 +6,7 @@ import { ChangelogNotification } from "@/changelog/components/changelog-notifica
 import { TooltipProvider } from "../components/ui/tooltip";
 import { baseMetaData } from "./metadata";
 import { Inter } from "next/font/google";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 
 const siteFont = Inter({ subsets: ["latin"] });
 
@@ -36,6 +37,7 @@ export default function RootLayout({
 					disableTransitionOnChange={true}
 				>
 					<TooltipProvider>
+						<ServiceWorkerRegister />
 						<Toaster />
 						{children}
 					</TooltipProvider>

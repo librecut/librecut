@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { assetPath } from "@/utils/asset-path";
 import { SITE_INFO, SITE_URL } from "@/site/brand";
 
 export const baseMetaData: Metadata = {
@@ -79,7 +80,7 @@ export const baseMetaData: Metadata = {
 		capable: true,
 		title: SITE_INFO.title,
 	},
-	manifest: "/manifest.json",
+	manifest: assetPath("/manifest.webmanifest"),
 	other: {
 		"msapplication-config": "/browserconfig.xml",
 	},
