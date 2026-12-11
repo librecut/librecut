@@ -1,0 +1,34 @@
+# TODO(decision): appId and productName are placeholders until the final
+# bundle id / app name is chosen.
+appId: org.librecut.editor
+productName: LibreCut
+directories:
+  buildResources: build
+  output: dist
+files:
+  - src/**
+  - package.json
+# The static web export (run `bun run build:web` first) ships as a resource.
+extraResources:
+  - from: ../web/out
+    to: web
+    filter: ["**/*"]
+publish:
+  provider: github
+  owner: librecut
+  repo: librecut
+mac:
+  category: public.app-category.video
+  # dmg for first install; zip is required by electron-updater on macOS.
+  target: [dmg, zip]
+  # Signing/notarization: unsigned unless CSC_LINK / APPLE_* are provided (see release workflow).
+  hardenedRuntime: true
+  notarize: false
+win:
+  target: nsis
+nsis:
+  oneClick: true
+linux:
+  target: [AppImage, deb]
+  category: AudioVideo
+  maintainer: LibreCut contributors

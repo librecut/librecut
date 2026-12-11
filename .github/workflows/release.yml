@@ -1,0 +1,46 @@
+# DRAFT: builds the Electron app on all three platforms when a version tag is
+# pushed and uploads installers plus updater metadata to the GitHub Release.
+# Untested in CI. Signing is left as placeholders (see the SIGNING blocks).
+name: Release desktop app
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # electron-builder creates/updates the release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.18
+      - run: bun install --frozen-lockfile
+      - name: Build static web app
+        run: bun run build:static
+        working-directory: apps/web
+      - name: Package and publish
+        working-directory: apps/electron
+        run: bunx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          # --- SIGNING (placeholders; unsigned builds are produced if unset) ---
+          # macOS: base64 .p12 Developer ID Application cert + its password.
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          # macOS notarization (also set `notarize: true` in electron-builder.yml).
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Windows (optional): code-signing cert. electron-builder reads
+          # WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD. Unsigned works with a SmartScreen warning.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
