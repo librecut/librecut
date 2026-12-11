@@ -37,6 +37,7 @@
 - **Templates**: three designed title and lower-third templates (Cinematic title, Modern lower third, Bold opener) plus colour-look templates. They play on insert and can be removed in one click.
 - **Animated captions**: generate subtitles from speech in your browser, then pick a short-form style (Pop, Highlight, Neon, Clean box) with a few words per caption that pop in on screen. The Karaoke styles highlight each word as it is spoken, and Word pop shows one word at a time; both use Whisper word timestamps where the model supports them and otherwise estimate word timing within each phrase.
 - **Vertical video**: a 9:16 canvas preset under Settings for TikTok, Reels and Shorts.
+- **Installable**: add LibreCut to your desktop from the browser (PWA). A Tauri desktop app with auto-update is in the repo (`apps/tauri`) but not yet released; see `docs/desktop-packaging.md`.
 - **Private by design**: editing and export happen locally in your browser using WebAssembly and your GPU.
 
 ## Why?
