@@ -23,10 +23,12 @@ import {
 	ArrowLeftRightIcon,
 	DashboardSpeed02Icon,
 	AudioWave01Icon,
+	UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
 import { ElementParamsTab } from "./components/element-params-tab";
 import { ClipEffectsTab, StandaloneEffectTab } from "@/effects/components/effects-tab";
 import { MasksTab } from "@/masks/components/masks-tab";
+import { BackgroundRemovalTab } from "@/background-removal/components/background-removal-tab";
 import { BeatsTab } from "@/beats/components/beats-tab";
 import { SpeedTab } from "@/speed/components/speed-tab";
 import { GraphicTab } from "@/graphics/components/graphic-tab";
@@ -185,6 +187,21 @@ function buildBeatsTab({
 	};
 }
 
+function buildBackgroundRemovalTab({
+	element,
+}: {
+	element: VideoElement | ImageElement;
+}): PropertiesTabDef {
+	return {
+		id: "background-removal",
+		label: "Remove background",
+		icon: <HugeiconsIcon icon={UserRemove01Icon} size={16} />,
+		content: ({ trackId }) => (
+			<BackgroundRemovalTab element={element} trackId={trackId} />
+		),
+	};
+}
+
 function buildMasksTab({
 	element,
 }: {
@@ -289,6 +306,7 @@ function getVideoConfig({
 			buildBeatsTab({ element }),
 			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
+			buildBackgroundRemovalTab({ element }),
 			buildMasksTab({ element }),
 			buildClipEffectsTab({ element }),
 		],
@@ -307,6 +325,7 @@ function getImageConfig({
 			buildBeatsTab({ element }),
 			buildTransitionTab({ element }),
 			buildBlendingTab({ element }),
+			buildBackgroundRemovalTab({ element }),
 			buildMasksTab({ element }),
 			buildClipEffectsTab({ element }),
 		],

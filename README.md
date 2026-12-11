@@ -27,6 +27,7 @@
 - **Transitions**: dissolve, slides, pushes, soft wipes, iris, blur dissolve, spin and cross zoom, with audio fades. Drag one onto a cut, or click to apply. Gap markers help you close small gaps.
 - **Filters and colour**: 12 one-click looks (black and white, sepia, cinematic, vintage and more) plus sliders for brightness, contrast, saturation, hue, temperature, tint, fade, sharpen, vignette and grain.
 - **Green screen**: chroma key with similarity, edge softness and spill removal.
+- **Background removal**: cut a person out of a video or photo without a green screen, with edge softness and threshold sliders, so lower tracks show through. It runs a small segmentation model in your browser and is applied in preview and export. Best for one person fairly close to the camera; it is not perfect on hair, fast motion or busy backgrounds, and edges can shimmer slightly on video.
 - **Effects**: pixelate, RGB split, glitch, wave, mirror, invert, posterize, sketch, zoom blur and blur, all GPU-rendered.
 - **Text**: ready-made styles (big title, caption box, neon, typewriter, lower third) with full control over font, colour and background.
 - **Animations**: fade, pop, slide, spin, shrink and slow-zoom presets that add editable keyframes.

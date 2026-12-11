@@ -1,4 +1,5 @@
 import { BaseNode } from "./base-node";
+import type { BackgroundRemovalConfig } from "@/background-removal/mask-math";
 import type { Effect, EffectPass } from "@/effects/types";
 import type { Mask } from "@/masks/types";
 import type { BlendMode, Transform } from "@/rendering";
@@ -17,6 +18,8 @@ export interface VisualNodeParams {
 	blendMode?: BlendMode;
 	effects?: Effect[];
 	masks?: Mask[];
+	/** Video/image only: cut the person out of the frame. */
+	backgroundRemoval?: BackgroundRemovalConfig;
 	/** Transition at this clip's start (the previous clip's). */
 	transitionIn?: NodeTransition;
 	/** Transition at this clip's end (this clip's own). */

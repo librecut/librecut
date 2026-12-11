@@ -28,3 +28,6 @@ target/
 rust-migration-notes.md
 # static export
 apps/web/out/
+
+# MediaPipe wasm runtime, copied from node_modules by scripts/copy-mediapipe.mjs
+apps/web/public/mediapipe/wasm/

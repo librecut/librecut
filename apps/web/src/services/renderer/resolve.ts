@@ -42,6 +42,8 @@ import {
 	GraphicNode,
 	type ResolvedGraphicNodeState,
 } from "./nodes/graphic-node";
+import type { BackgroundRemovalConfig } from "@/background-removal/mask-math";
+import { removeBackground } from "@/background-removal/apply";
 import { ImageNode, loadImageSource } from "./nodes/image-node";
 import { StickerNode, loadStickerSource } from "./nodes/sticker-node";
 import { TextNode, type ResolvedTextNodeState } from "./nodes/text-node";
@@ -286,6 +288,31 @@ function resolveVisualState({
 	};
 }
 
+/** Leaves the source untouched unless enabled; falls back to it if the model fails. */
+async function applyBackgroundRemoval({
+	config,
+	key,
+	time,
+	source,
+	width,
+	height,
+}: {
+	config: BackgroundRemovalConfig | undefined;
+	key: string;
+	time: number;
+	source: CanvasImageSource;
+	width: number;
+	height: number;
+}): Promise<CanvasImageSource> {
+	if (!config?.enabled) return source;
+	try {
+		return await removeBackground({ key, time, source, width, height, config });
+	} catch (error) {
+		console.error("Background removal failed", error);
+		return source;
+	}
+}
+
 async function resolveVideoNode({
 	node,
 	context,
@@ -340,9 +367,18 @@ async function resolveVideoNode({
 		return null;
 	}
 
+	const source = await applyBackgroundRemoval({
+		config: node.params.backgroundRemoval,
+		key: node.params.mediaId,
+		time: frame.timestamp,
+		source: frame.canvas,
+		width: frame.canvas.width,
+		height: frame.canvas.height,
+	});
+
 	return {
 		...visualState,
-		source: frame.canvas,
+		source,
 		sourceWidth: frame.canvas.width,
 		sourceHeight: frame.canvas.height,
 	};
@@ -369,9 +405,18 @@ async function resolveImageNode({
 		return null;
 	}
 
+	const maskedSource = await applyBackgroundRemoval({
+		config: node.params.backgroundRemoval,
+		key: node.params.url,
+		time: 0,
+		source: source.source,
+		width: source.width,
+		height: source.height,
+	});
+
 	return {
 		...visualState,
-		source: source.source,
+		source: maskedSource,
 		sourceWidth: source.width,
 		sourceHeight: source.height,
 	};

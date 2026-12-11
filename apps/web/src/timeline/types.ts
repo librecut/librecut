@@ -1,4 +1,5 @@
 import type { ElementAnimations } from "@/animation/types";
+import type { BackgroundRemovalConfig } from "@/background-removal/mask-math";
 import type { Effect } from "@/effects/types";
 import type { Mask } from "@/masks/types";
 import type { ParamValues } from "@/params";
@@ -119,6 +120,7 @@ interface BaseTimelineElement {
 export interface VideoElement extends BaseTimelineElement {
 	type: "video";
 	mediaId: string;
+	backgroundRemoval?: BackgroundRemovalConfig;
 	isSourceAudioEnabled?: boolean;
 	hidden?: boolean;
 	retime?: RetimeConfig;
@@ -129,6 +131,7 @@ export interface VideoElement extends BaseTimelineElement {
 export interface ImageElement extends BaseTimelineElement {
 	type: "image";
 	mediaId: string;
+	backgroundRemoval?: BackgroundRemovalConfig;
 	hidden?: boolean;
 	effects?: Effect[];
 	masks?: Mask[];
