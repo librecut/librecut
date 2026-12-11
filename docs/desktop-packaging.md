@@ -81,6 +81,6 @@ sidecars) could offload this; streaming export to a file target would help most.
 
 ## Open decisions
 
-App name, bundle identifier (`org.librecut.editor` is a placeholder), whether to
+App name, bundle identifier (set to `au.com.mageengineering.librecut`; it must match the App ID registered in the Apple Developer account), whether to
 pay for Apple signing, and whether to ship Linux via Tauri given the WebKitGTK
 risk.
