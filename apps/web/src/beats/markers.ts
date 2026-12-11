@@ -41,7 +41,8 @@ export function sourceBeatsToTimelineTimes({
 			retime,
 		});
 		if (clipTime >= duration) break;
-		times.push(startTime + clipTime);
+		// Media time is integer ticks.
+		times.push(Math.round(startTime + clipTime));
 	}
 	return times;
 }
