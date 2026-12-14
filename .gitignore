@@ -31,3 +31,6 @@ apps/web/out/
 
 # MediaPipe wasm runtime, copied from node_modules by scripts/copy-mediapipe.mjs
 apps/web/public/mediapipe/wasm/
+
+# Phonon TTS model bundle, fetched by apps/web/scripts/fetch-phonon.mjs
+apps/web/public/phonon/model/
