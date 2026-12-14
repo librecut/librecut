@@ -494,8 +494,13 @@ export class TimelineManager {
 		this.editor.command.execute({ command });
 	}
 
+	/**
+	 * Upserts keyframes. `curves` (optional) patch the easing of the keyframes just
+	 * written (matched by `keyframeId`); both run as one undo step.
+	 */
 	upsertKeyframes({
 		keyframes,
+		curves = [],
 	}: {
 		keyframes: Array<{
 			trackId: string;
@@ -505,6 +510,14 @@ export class TimelineManager {
 			value: ParamValue;
 			interpolation?: AnimationInterpolation;
 			keyframeId?: string;
+		}>;
+		curves?: Array<{
+			trackId: string;
+			elementId: string;
+			propertyPath: AnimationPath;
+			componentKey: string;
+			keyframeId: string;
+			patch: ScalarCurveKeyframePatch;
 		}>;
 	}): void {
 		if (keyframes.length === 0) {
@@ -531,8 +544,19 @@ export class TimelineManager {
 					keyframeId,
 				}),
 		);
-		const command =
-			commands.length === 1 ? commands[0] : new BatchCommand(commands);
+		const curveCommands = curves.map(
+			({ trackId, elementId, propertyPath, componentKey, keyframeId, patch }) =>
+				new UpdateScalarKeyframeCurveCommand({
+					trackId,
+					elementId,
+					propertyPath,
+					componentKey,
+					keyframeId,
+					patch,
+				}),
+		);
+		const all = [...commands, ...curveCommands];
+		const command = all.length === 1 ? all[0] : new BatchCommand(all);
 		this.editor.command.execute({ command });
 	}
 

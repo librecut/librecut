@@ -20,7 +20,14 @@ export interface AnimationPreset {
 	label: string;
 	group: "In" | "Out" | "Loop" | "Punch";
 	keys: PresetKey[];
+	/** Cubic-bezier easing [x1, y1, x2, y2] applied to every segment between this preset's keys. Linear when omitted. */
+	ease?: [number, number, number, number];
 }
+
+const EASE_OUT: [number, number, number, number] = [0, 0, 0.2, 1];
+const EASE_IN: [number, number, number, number] = [0.8, 0, 1, 1];
+const EASE_IN_OUT: [number, number, number, number] = [0.4, 0, 0.2, 1];
+const SMOOTH: [number, number, number, number] = [0.25, 0.1, 0.25, 1];
 
 const IN = 0.5;
 const both = (mode: PresetKey["mode"], value: number, at: number, fromEnd = false): PresetKey[] => [
@@ -38,21 +45,21 @@ export const ANIMATION_PRESETS: AnimationPreset[] = [
 		{ path: "opacity", at: 0, mode: "set", value: 0 },
 		{ path: "opacity", at: 0.2, mode: "mul", value: 1 },
 	] },
-	{ id: "slide-up-in", label: "Slide up", group: "In", keys: [
+	{ id: "slide-up-in", label: "Slide up", group: "In", ease: EASE_OUT, keys: [
 		{ path: "transform.positionY", at: 0, mode: "add", value: 220 },
 		{ path: "transform.positionY", at: IN, mode: "add", value: 0 },
 		{ path: "opacity", at: 0, mode: "set", value: 0 },
 		{ path: "opacity", at: IN, mode: "mul", value: 1 },
 	] },
-	{ id: "slide-left-in", label: "Slide from left", group: "In", keys: [
+	{ id: "slide-left-in", label: "Slide from left", group: "In", ease: EASE_OUT, keys: [
 		{ path: "transform.positionX", at: 0, mode: "add", value: -420 },
 		{ path: "transform.positionX", at: IN, mode: "add", value: 0 },
 	] },
-	{ id: "slide-right-in", label: "Slide from right", group: "In", keys: [
+	{ id: "slide-right-in", label: "Slide from right", group: "In", ease: EASE_OUT, keys: [
 		{ path: "transform.positionX", at: 0, mode: "add", value: 420 },
 		{ path: "transform.positionX", at: IN, mode: "add", value: 0 },
 	] },
-	{ id: "spin-in", label: "Spin in", group: "In", keys: [
+	{ id: "spin-in", label: "Spin in", group: "In", ease: EASE_OUT, keys: [
 		{ path: "transform.rotate", at: 0, mode: "add", value: -180 },
 		{ path: "transform.rotate", at: 0.6, mode: "add", value: 0 },
 		...both("mul", 0.2, 0), ...both("mul", 1, 0.6),
@@ -61,42 +68,42 @@ export const ANIMATION_PRESETS: AnimationPreset[] = [
 		{ path: "opacity", at: IN, fromEnd: true, mode: "mul", value: 1 },
 		{ path: "opacity", at: 0, fromEnd: true, mode: "set", value: 0 },
 	] },
-	{ id: "pop-out", label: "Shrink out", group: "Out", keys: [
+	{ id: "pop-out", label: "Shrink out", group: "Out", ease: EASE_IN, keys: [
 		...both("mul", 1, IN, true), ...both("mul", 0.4, 0, true),
 		{ path: "opacity", at: IN, fromEnd: true, mode: "mul", value: 1 },
 		{ path: "opacity", at: 0, fromEnd: true, mode: "set", value: 0 },
 	] },
-	{ id: "slide-down-out", label: "Slide down", group: "Out", keys: [
+	{ id: "slide-down-out", label: "Slide down", group: "Out", ease: EASE_IN, keys: [
 		{ path: "transform.positionY", at: IN, fromEnd: true, mode: "add", value: 0 },
 		{ path: "transform.positionY", at: 0, fromEnd: true, mode: "add", value: -220 },
 		{ path: "opacity", at: IN, fromEnd: true, mode: "mul", value: 1 },
 		{ path: "opacity", at: 0, fromEnd: true, mode: "set", value: 0 },
 	] },
-	{ id: "slide-left-out", label: "Slide to left", group: "Out", keys: [
+	{ id: "slide-left-out", label: "Slide to left", group: "Out", ease: EASE_IN, keys: [
 		{ path: "transform.positionX", at: IN, fromEnd: true, mode: "add", value: 0 },
 		{ path: "transform.positionX", at: 0, fromEnd: true, mode: "add", value: -420 },
 	] },
-	{ id: "slow-zoom-in", label: "Slow zoom in", group: "Loop", keys: [
+	{ id: "slow-zoom-in", label: "Slow zoom in", group: "Loop", ease: EASE_IN_OUT, keys: [
 		...both("mul", 1, 0), ...both("mul", 1.2, 0, true),
 	] },
-	{ id: "slow-zoom-out", label: "Slow zoom out", group: "Loop", keys: [
+	{ id: "slow-zoom-out", label: "Slow zoom out", group: "Loop", ease: EASE_IN_OUT, keys: [
 		...both("mul", 1.2, 0), ...both("mul", 1, 0, true),
 	] },
-	{ id: "pulse", label: "Pulse", group: "Loop", keys: [
+	{ id: "pulse", label: "Pulse", group: "Loop", ease: EASE_IN_OUT, keys: [
 		...both("mul", 1, 0), ...both("mul", 1.1, 0.5), ...both("mul", 1, 1),
 	] },
-	{ id: "wiggle", label: "Wiggle", group: "Loop", keys: [
+	{ id: "wiggle", label: "Wiggle", group: "Loop", ease: SMOOTH, keys: [
 		{ path: "transform.rotate", at: 0, mode: "add", value: -4 },
 		{ path: "transform.rotate", at: 0.25, mode: "add", value: 4 },
 		{ path: "transform.rotate", at: 0.5, mode: "add", value: -4 },
 	] },
-	{ id: "punch-in", label: "Punch in", group: "Punch", keys: [
+	{ id: "punch-in", label: "Punch in", group: "Punch", ease: EASE_OUT, keys: [
 		...both("mul", 1, 0), ...both("mul", 1.3, 0.12),
 	] },
-	{ id: "punch-out", label: "Punch out", group: "Punch", keys: [
+	{ id: "punch-out", label: "Punch out", group: "Punch", ease: EASE_OUT, keys: [
 		...both("mul", 1.3, 0), ...both("mul", 1, 0.12),
 	] },
-	{ id: "beat-hit", label: "Beat hit", group: "Punch", keys: [
+	{ id: "beat-hit", label: "Beat hit", group: "Punch", ease: EASE_OUT, keys: [
 		...both("mul", 1, 0), ...both("mul", 1.18, 0.08), ...both("mul", 1, 0.3),
 	] },
 	{ id: "shake", label: "Shake", group: "Punch", keys: [
