@@ -14,6 +14,7 @@ import {
 	ColorsIcon,
 	PlayCircleIcon,
 	LayoutTopIcon,
+	AiVoiceIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
@@ -27,6 +28,7 @@ export const TAB_KEYS = [
 	"animations",
 	"templates",
 	"captions",
+	"voiceover",
 	"adjustment",
 	"settings",
 ] as const;
@@ -75,6 +77,10 @@ export const tabs = {
 	captions: {
 		icon: createHugeiconsIcon({ icon: ClosedCaptionIcon }),
 		label: "Captions",
+	},
+	voiceover: {
+		icon: createHugeiconsIcon({ icon: AiVoiceIcon }),
+		label: "Voiceover",
 	},
 	adjustment: {
 		icon: createHugeiconsIcon({ icon: SlidersHorizontalIcon }),
