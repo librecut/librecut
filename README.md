@@ -21,6 +21,12 @@
   <img alt="Rust + WebAssembly" src="https://img.shields.io/badge/core-Rust%20%2B%20WASM-orange.svg" />
 </p>
 
+<p align="center">
+  <a href="docs/assets/librecut-highlight.mp4">
+    <img src="docs/assets/librecut-highlight.gif" width="640" alt="LibreCut highlight reel (click for the full-quality video)" />
+  </a>
+</p>
+
 ## What you can do
 
 - **Multi-track timeline**: video, images, audio, text and stickers, with split, trim, keyframes and snapping.
