@@ -25,6 +25,8 @@
   <a href="docs/assets/librecut-highlight.mp4">
     <img src="docs/assets/librecut-highlight.gif" width="640" alt="LibreCut highlight reel (click for the full-quality video)" />
   </a>
+
+  <br /><sub>Music: "Flying Temple" by Tricks &amp; Traps, <a href="https://opengameart.org/content/free-rhythm-game-music-pack-1">CC0</a>.</sub>
 </p>
 
 ## What you can do
