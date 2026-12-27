@@ -28,7 +28,7 @@ import {
 } from "@/services/storage/migrations";
 import { loadFonts } from "@/fonts/google-fonts";
 import { DEFAULTS } from "@/timeline/defaults";
-import { getElementFontFamilies } from "@/timeline/element-utils";
+import { getElementFontFamilies, hasMediaId } from "@/timeline/element-utils";
 import { getRaisedProjectFpsForImportedMedia } from "@/fps/utils";
 import type { MediaAsset } from "@/media/types";
 
@@ -166,6 +166,7 @@ export class ProjectManager {
 			}
 
 			await this.editor.media.loadProjectMedia({ projectId: id });
+			this.warnAboutMissingMedia({ scenes: project.scenes ?? [] });
 
 			await loadFonts({
 				families: [
@@ -195,6 +196,38 @@ export class ProjectManager {
 			this.notify();
 			this.editor.save.resume();
 		}
+	}
+
+	private warnAboutMissingMedia({
+		scenes,
+	}: {
+		scenes: ReturnType<EditorCore["scenes"]["getScenes"]>;
+	}): void {
+		const knownIds = new Set(this.editor.media.getAssets().map((a) => a.id));
+		const missing = new Set<string>();
+		for (const scene of scenes) {
+			for (const track of [
+				...scene.tracks.overlay,
+				scene.tracks.main,
+				...scene.tracks.audio,
+			]) {
+				for (const element of track.elements) {
+					if (hasMediaId(element) && !knownIds.has(element.mediaId)) {
+						missing.add(element.mediaId);
+					}
+				}
+			}
+		}
+		if (missing.size === 0) return;
+		console.error("Project references missing media:", [...missing]);
+		toast.error(
+			`${missing.size} media file${missing.size === 1 ? " is" : "s are"} missing from this browser's storage`,
+			{
+				description:
+					"Those clips will show as black. Re-import the original files to restore them.",
+				duration: 15000,
+			},
+		);
 	}
 
 	async saveCurrentProject(): Promise<void> {

@@ -57,6 +57,13 @@ class StorageService {
 	private config: StorageConfig;
 	private migrationsPromise: Promise<void> | null = null;
 
+	private pendingWrites = 0;
+
+	/** True while a project or media write is still in flight. */
+	hasPendingWrites(): boolean {
+		return this.pendingWrites > 0;
+	}
+
 	constructor() {
 		this.config = {
 			projectsDb: "video-editor-projects",
@@ -161,10 +168,15 @@ class StorageService {
 			timelineViewState: project.timelineViewState,
 		};
 
-		await this.projectsAdapter.set({
-			key: project.metadata.id,
-			value: serializedProject,
-		});
+		this.pendingWrites += 1;
+		try {
+			await this.projectsAdapter.set({
+				key: project.metadata.id,
+				value: serializedProject,
+			});
+		} finally {
+			this.pendingWrites -= 1;
+		}
 	}
 
 	async loadProject({
@@ -307,6 +319,7 @@ class StorageService {
 			ephemeral: mediaAsset.ephemeral,
 		};
 
+		this.pendingWrites += 1;
 		try {
 			await mediaAssetsAdapter.set({
 				key: mediaAsset.id,
@@ -330,6 +343,8 @@ class StorageService {
 			}
 
 			throw error;
+		} finally {
+			this.pendingWrites -= 1;
 		}
 	}
 

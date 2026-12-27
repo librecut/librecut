@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { EditorCore } from "@/core";
+import { storageService } from "@/services/storage/service";
 import { useEditor } from "@/editor/use-editor";
 import { openEditor } from "@/editor/navigate";
 import { useKeybindingsListener } from "@/actions/use-keybindings";
@@ -140,13 +141,30 @@ function EditorRuntimeBindings() {
 
 	useEffect(() => {
 		const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-			if (!editor.save.getIsDirty()) return;
+			if (!editor.save.getIsDirty() && !storageService.hasPendingWrites()) {
+				return;
+			}
+			// Start the write now instead of waiting for the autosave debounce.
+			void editor.save.flush();
 			event.preventDefault();
 			(event as unknown as { returnValue: string }).returnValue = "";
 		};
+		// Tab hidden or page being refreshed/closed: save immediately.
+		const flushNow = () => {
+			if (editor.save.getIsDirty()) void editor.save.flush();
+		};
+		const handleVisibility = () => {
+			if (document.visibilityState === "hidden") flushNow();
+		};
 
 		window.addEventListener("beforeunload", handleBeforeUnload);
-		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+		window.addEventListener("pagehide", flushNow);
+		document.addEventListener("visibilitychange", handleVisibility);
+		return () => {
+			window.removeEventListener("beforeunload", handleBeforeUnload);
+			window.removeEventListener("pagehide", flushNow);
+			document.removeEventListener("visibilitychange", handleVisibility);
+		};
 	}, [editor]);
 
 	useEditorActions();
