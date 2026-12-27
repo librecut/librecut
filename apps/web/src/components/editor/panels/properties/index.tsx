@@ -9,6 +9,7 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useEditor } from "@/editor/use-editor";
+import { findTrackInSceneTracks } from "@/timeline/track-element-update";
 import { useElementSelection } from "@/timeline/hooks/element/use-element-selection";
 import { usePropertiesStore } from "./stores/properties-store";
 import { getPropertiesConfig } from "./registry";
@@ -18,6 +19,9 @@ import { EmptyView } from "./empty-view";
 export function PropertiesPanel() {
 	const editor = useEditor();
 	useEditor((e) => e.scenes.getActiveSceneOrNull());
+	// Re-render while a property edit is only a preview, so controlled fields
+	// (e.g. the text content textarea) show the value being typed.
+	const previewTracks = useEditor((e) => e.timeline.getPreviewTracks());
 	useEditor((e) => e.media.getAssets());
 	const { selectedElements } = useElementSelection();
 	const { activeTabPerType, setActiveTab } = usePropertiesStore();
@@ -42,14 +46,20 @@ export function PropertiesPanel() {
 
 	const mediaAssets = editor.media.getAssets();
 
-	const elementsWithTracks = editor.timeline.getElementsWithTracks({
-		elements: selectedElements,
-	});
-	const elementWithTrack = elementsWithTracks[0];
+	const selectedRef = selectedElements[0];
+	const track =
+		selectedRef && previewTracks
+			? findTrackInSceneTracks({
+					tracks: previewTracks,
+					trackId: selectedRef.trackId,
+				})
+			: null;
+	const element = track?.elements.find(
+		(trackElement) => trackElement.id === selectedRef?.elementId,
+	);
 
-	if (!elementWithTrack) return null;
+	if (!track || !element) return null;
 
-	const { element, track } = elementWithTrack;
 	const config = getPropertiesConfig({ element, mediaAssets });
 	const visibleTabs = config.tabs;
 
