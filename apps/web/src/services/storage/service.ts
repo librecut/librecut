@@ -325,6 +325,14 @@ class StorageService {
 				key: mediaAsset.id,
 				value: mediaAsset.file,
 			});
+			// Confirm the file really landed: a write cut short (disk pressure,
+			// eviction) must not be reported as saved.
+			const stored = await mediaAssetsAdapter.get(mediaAsset.id);
+			if (!stored || stored.size !== mediaAsset.file.size) {
+				throw new Error(
+					`Browser storage kept ${stored?.size ?? 0} of ${mediaAsset.file.size} bytes`,
+				);
+			}
 			await mediaMetadataAdapter.set({
 				key: mediaAsset.id,
 				value: metadata,

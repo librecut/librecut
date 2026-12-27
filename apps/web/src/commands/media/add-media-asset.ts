@@ -91,6 +91,12 @@ export class AddMediaAssetCommand extends Command {
 					toast.error("Not enough browser storage", {
 						description: error instanceof Error ? error.message : undefined,
 					});
+				} else {
+					toast.error(`Couldn't save ${this.asset.name} to browser storage`, {
+						description:
+							(error instanceof Error ? error.message : undefined) ??
+							"The clip was removed from the timeline.",
+					});
 				}
 			});
 
