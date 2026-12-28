@@ -25,3 +25,18 @@ export function openEditor({
 	if (replace) router.replace(href);
 	else router.push(href);
 }
+
+/**
+ * Link target for a project. In the static build this must be a plain anchor
+ * (full page load): an in-app navigation reaches the shared editor shell before
+ * the URL has changed, so the editor would see no project id.
+ */
+export function editorLinkProps({ projectId }: { projectId: string }): {
+	href: string;
+	isStatic: boolean;
+} {
+	const href = `/editor/${projectId}`;
+	return IS_STATIC
+		? { href: `${BASE_PATH}${href}/`, isStatic: true }
+		: { href, isStatic: false };
+}

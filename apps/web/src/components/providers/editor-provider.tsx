@@ -38,6 +38,10 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 		let cancelled = false;
 		const editor = EditorCore.getInstance();
 
+		// No project id yet (still mid-navigation): wait for the real one rather
+		// than looking up "" and creating a blank project.
+		if (!projectId || projectId === "_") return;
+
 		const loadProject = async () => {
 			try {
 				setIsLoading(true);

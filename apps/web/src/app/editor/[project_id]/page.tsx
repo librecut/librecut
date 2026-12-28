@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import {
 	ResizablePanelGroup,
 	ResizablePanel,
@@ -38,14 +38,19 @@ import {
 // In the static build every project shares one pre-rendered shell ("_"), so the
 // real id has to come from the URL.
 function useProjectIdFromUrl(paramId: string | undefined) {
+	// The pathname changes once an in-app navigation has finished, so re-read
+	// the URL then instead of using whatever it was mid-transition.
+	const pathname = usePathname();
 	return useMemo(() => {
 		// Some browsers hand the shell an empty id instead of "_", so treat both
 		// as "read it from the URL".
 		if (paramId && paramId !== "_") return paramId;
 		if (typeof window === "undefined") return paramId ?? "";
-		const match = window.location.pathname.match(/\/editor\/([^/]+)/);
+		const match = (pathname || window.location.pathname).match(
+			/\/editor\/([^/]+)/,
+		);
 		return match ? decodeURIComponent(match[1]) : (paramId ?? "");
-	}, [paramId]);
+	}, [paramId, pathname]);
 }
 
 export default function Editor() {

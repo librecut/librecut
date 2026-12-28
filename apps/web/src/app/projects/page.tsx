@@ -4,7 +4,7 @@ import { LocalSyncMenu } from "@/services/local-sync/local-sync-menu";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { openEditor } from "@/editor/navigate";
+import { editorLinkProps, openEditor } from "@/editor/navigate";
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -712,9 +712,9 @@ function ProjectItem({
 				className="size-5 shrink-0"
 			/>
 
-			<Link href={`/editor/${project.id}`} className="flex-1 min-w-0">
+			<EditorLink projectId={project.id} className="flex-1 min-w-0">
 				{listRowContent}
-			</Link>
+			</EditorLink>
 
 			{!isMultiSelect && (
 				<ProjectMenu
@@ -738,9 +738,9 @@ function ProjectItem({
 					<div className="group relative">
 						{isGridView ? (
 							<>
-								<Link href={`/editor/${project.id}`} className="block">
+								<EditorLink projectId={project.id} className="block">
 									{gridContent}
-								</Link>
+								</EditorLink>
 
 								<Checkbox
 									checked={isSelected}
@@ -1083,5 +1083,29 @@ function EmptyState() {
 				Create your first project
 			</Button>
 		</div>
+	);
+}
+
+function EditorLink({
+	projectId,
+	className,
+	children,
+}: {
+	projectId: string;
+	className?: string;
+	children: React.ReactNode;
+}) {
+	const { href, isStatic } = editorLinkProps({ projectId });
+	if (isStatic) {
+		return (
+			<a href={href} className={className}>
+				{children}
+			</a>
+		);
+	}
+	return (
+		<Link href={href} className={className}>
+			{children}
+		</Link>
 	);
 }
