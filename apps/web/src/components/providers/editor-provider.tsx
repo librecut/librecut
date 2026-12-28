@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { EditorCore } from "@/core";
 import { storageService } from "@/services/storage/service";
@@ -56,7 +57,16 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 					(err.message.includes("not found") ||
 						err.message.includes("does not exist"));
 
-				if (isNotFound) {
+				// A real project id that cannot be found must not turn into a blank
+				// project: that hides the saved one and looks like data loss.
+				const hasRealId = Boolean(projectId) && projectId !== "_";
+				if (isNotFound && hasRealId) {
+					console.error("Project not found in browser storage:", projectId);
+					setError(
+						"This project was not found in this browser's storage. It may have been deleted, or you may be using a different browser or profile.",
+					);
+					setIsLoading(false);
+				} else if (isNotFound) {
 					try {
 						const newProjectId = await editor.project.createNewProject({
 							name: "Untitled Project",
@@ -93,7 +103,12 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 		return (
 			<div className="bg-background flex h-screen w-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<p className="text-destructive text-sm">{error}</p>
+					<p className="text-destructive max-w-md text-center text-sm">
+						{error}
+					</p>
+					<Button variant="outline" onClick={() => router.push("/projects")}>
+						Back to projects
+					</Button>
 				</div>
 			</div>
 		);

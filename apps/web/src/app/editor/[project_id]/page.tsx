@@ -37,17 +37,22 @@ import {
 
 // In the static build every project shares one pre-rendered shell ("_"), so the
 // real id has to come from the URL.
-function useProjectIdFromUrl(paramId: string) {
+function useProjectIdFromUrl(paramId: string | undefined) {
 	return useMemo(() => {
-		if (paramId !== "_" || typeof window === "undefined") return paramId;
+		// Some browsers hand the shell an empty id instead of "_", so treat both
+		// as "read it from the URL".
+		if (paramId && paramId !== "_") return paramId;
+		if (typeof window === "undefined") return paramId ?? "";
 		const match = window.location.pathname.match(/\/editor\/([^/]+)/);
-		return match ? decodeURIComponent(match[1]) : paramId;
+		return match ? decodeURIComponent(match[1]) : (paramId ?? "");
 	}, [paramId]);
 }
 
 export default function Editor() {
 	const params = useParams();
-	const projectId = useProjectIdFromUrl(params.project_id as string);
+	const projectId = useProjectIdFromUrl(
+		params.project_id as string | undefined,
+	);
 
 	return (
 		<MobileGate>
