@@ -1,3 +1,4 @@
+import { localSync } from "@/services/local-sync/local-sync";
 import type { TProject, TProjectMetadata } from "@/project/types";
 import { getProjectDurationFromScenes } from "@/timeline/scenes";
 import type { MediaAsset } from "@/media/types";
@@ -177,6 +178,8 @@ class StorageService {
 		} finally {
 			this.pendingWrites -= 1;
 		}
+		await localSync.init();
+		localSync.queueProject(serializedProject);
 	}
 
 	async loadProject({
@@ -337,6 +340,8 @@ class StorageService {
 				key: mediaAsset.id,
 				value: metadata,
 			});
+			await localSync.init();
+			localSync.queueMedia({ projectId, metadata, file: mediaAsset.file });
 		} catch (error) {
 			try {
 				await mediaAssetsAdapter.remove(mediaAsset.id);
@@ -413,6 +418,9 @@ class StorageService {
 			projectId,
 		});
 
+		await this.healMediaFromLocalFolder({ projectId }).catch((error) => {
+			console.error("Could not restore media from the local folder:", error);
+		});
 		const mediaIds = await mediaMetadataAdapter.list();
 		const mediaItems: MediaAsset[] = [];
 
@@ -436,6 +444,7 @@ class StorageService {
 		const { mediaMetadataAdapter, mediaAssetsAdapter } =
 			this.getProjectMediaAdapters({ projectId });
 
+		localSync.queueMediaRemoval({ projectId, id });
 		await Promise.all([
 			mediaAssetsAdapter.remove(id),
 			mediaMetadataAdapter.remove(id),
@@ -611,6 +620,76 @@ class StorageService {
 			key: serializedProject.metadata.id,
 			value: serializedProject,
 		});
+	}
+
+	/** Media in the local folder that the browser no longer has. */
+	private async healMediaFromLocalFolder({
+		projectId,
+	}: {
+		projectId: string;
+	}): Promise<number> {
+		await localSync.init();
+		if (!localSync.isConnected()) return 0;
+
+		const { mediaMetadataAdapter, mediaAssetsAdapter } =
+			this.getProjectMediaAdapters({ projectId });
+		const [metadataIds, fileIds] = await Promise.all([
+			mediaMetadataAdapter.list(),
+			mediaAssetsAdapter.list(),
+		]);
+		const have = new Set(metadataIds.filter((id) => fileIds.includes(id)));
+
+		let restored = 0;
+		for (const item of await localSync.listFolderMedia({ projectId })) {
+			if (have.has(item.metadata.id)) continue;
+			const file = await item.getFile();
+			await mediaAssetsAdapter.set({ key: item.metadata.id, value: file });
+			await mediaMetadataAdapter.set({
+				key: item.metadata.id,
+				value: item.metadata,
+			});
+			restored += 1;
+		}
+		return restored;
+	}
+
+	/** Queue every project and media file in the browser for the local folder. */
+	async syncAllToLocalFolder(): Promise<void> {
+		await this.ensureMigrations();
+		for (const id of await this.projectsAdapter.list()) {
+			const project = await this.projectsAdapter.get(id);
+			if (!project) continue;
+			localSync.queueProject(project);
+
+			const { mediaMetadataAdapter, mediaAssetsAdapter } =
+				this.getProjectMediaAdapters({ projectId: id });
+			for (const mediaId of await mediaMetadataAdapter.list()) {
+				const [metadata, file] = await Promise.all([
+					mediaMetadataAdapter.get(mediaId),
+					mediaAssetsAdapter.get(mediaId),
+				]);
+				if (metadata && file) {
+					localSync.queueMedia({ projectId: id, metadata, file });
+				}
+			}
+		}
+		await localSync.idle();
+	}
+
+	/** Bring projects and media from the local folder back into the browser. */
+	async restoreFromLocalFolder(): Promise<{ projects: number; media: number }> {
+		await this.ensureMigrations();
+		let projects = 0;
+		let media = 0;
+		for (const folderProject of await localSync.listFolderProjects()) {
+			const id = folderProject.metadata.id;
+			if (!(await this.projectsAdapter.get(id))) {
+				await this.projectsAdapter.set({ key: id, value: folderProject });
+				projects += 1;
+			}
+			media += await this.healMediaFromLocalFolder({ projectId: id });
+		}
+		return { projects, media };
 	}
 
 	isFullySupported(): boolean {

@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalSyncMenu } from "@/services/local-sync/local-sync-menu";
 import { Button } from "../ui/button";
 import { useRef, useState } from "react";
 import {
@@ -36,6 +37,7 @@ export function EditorHeader() {
 			</div>
 			<nav className="flex items-center gap-2">
 				<FeedbackPopover />
+				<LocalSyncMenu compact />
 				<ExportButton />
 				<ThemeToggle />
 			</nav>
