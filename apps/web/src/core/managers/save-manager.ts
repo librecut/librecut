@@ -96,6 +96,7 @@ export class SaveManager {
 
 		try {
 			await this.editor.project.saveCurrentProject();
+			await this.editor.project.refreshThumbnailIfStale();
 		} finally {
 			this.isSaving = false;
 			if (this.hasPendingSave) {

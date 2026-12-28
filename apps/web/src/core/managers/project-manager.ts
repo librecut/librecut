@@ -178,7 +178,12 @@ export class ProjectManager {
 				],
 			});
 
-			if (!project.metadata.thumbnail) {
+			// Refresh on open: a thumbnail made while the project was empty (or
+			// long ago) would otherwise stay black forever.
+			if (
+				!project.metadata.thumbnail ||
+				this.editor.timeline.getTotalDuration() > 0
+			) {
 				try {
 					const didUpdateThumbnail = await this.updateThumbnailFromTimeline();
 					if (didUpdateThumbnail) {
@@ -836,8 +841,23 @@ export class ProjectManager {
 		return () => this.listeners.delete(listener);
 	}
 
+	private lastThumbnailAt = 0;
+
+	/** Re-render the project card thumbnail at most every 20 s while editing. */
+	async refreshThumbnailIfStale(): Promise<void> {
+		if (!this.active) return;
+		if (this.editor.timeline.getTotalDuration() <= 0) return;
+		if (Date.now() - this.lastThumbnailAt < 20_000) return;
+		try {
+			await this.updateThumbnailFromTimeline();
+		} catch (error) {
+			console.error("Failed to refresh project thumbnail:", error);
+		}
+	}
+
 	private async updateThumbnailFromTimeline(): Promise<boolean> {
 		if (!this.active) return false;
+		this.lastThumbnailAt = Date.now();
 
 		const tracks = this.editor.scenes.getActiveScene().tracks;
 		const mediaAssets = this.editor.media.getAssets();
